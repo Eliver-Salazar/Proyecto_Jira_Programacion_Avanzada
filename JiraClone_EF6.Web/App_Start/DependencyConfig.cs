@@ -48,6 +48,16 @@ namespace JiraClone_EF6.Web
                 .As<IProjectService>()
                 .InstancePerRequest();
 
+            // Repositorio de tableros.
+            builder.RegisterType<BoardRepository>()
+                .As<IBoardRepository>()
+                .InstancePerRequest();
+
+            // Servicio del módulo de tableros.
+            builder.RegisterType<BoardService>()
+                .As<IBoardService>()
+                .InstancePerRequest();
+
             // Identity continúa administrado mediante OWIN.
             var container = builder.Build();
 

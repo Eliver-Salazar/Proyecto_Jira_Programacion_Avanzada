@@ -55,6 +55,7 @@
     <Compile Include="Interfaces\IProjectAccessService.cs" />
     <Compile Include="Interfaces\IProjectService.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Services\BoardService.cs" />
     <Compile Include="Services\ProjectAccessService.cs" />
     <Compile Include="Services\ProjectService.cs" />
   </ItemGroup>
