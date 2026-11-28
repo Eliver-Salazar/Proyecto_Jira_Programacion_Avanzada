@@ -42,12 +42,19 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Class1.cs" />
+    <Compile Include="Exceptions\BoardColumnConflictException.cs" />
+    <Compile Include="Exceptions\BoardNotFoundException.cs" />
+    <Compile Include="Exceptions\DuplicateBoardColumnNameException.cs" />
     <Compile Include="Exceptions\DuplicateBoardNameException.cs" />
     <Compile Include="Exceptions\DuplicateProjectKeyException.cs" />
+    <Compile Include="Interfaces\IBoardColumnRepository.cs" />
     <Compile Include="Interfaces\IBoardRepository.cs" />
     <Compile Include="Interfaces\IProjectAccessRepository.cs" />
     <Compile Include="Interfaces\IProjectRepository.cs" />
+    <Compile Include="Models\BoardColumnSummary.cs" />
+    <Compile Include="Models\BoardStatusItem.cs" />
     <Compile Include="Models\BoardSummary.cs" />
+    <Compile Include="Models\CreateBoardColumnData.cs" />
     <Compile Include="Models\CreateBoardData.cs" />
     <Compile Include="Models\CreateProjectRequest.cs" />
     <Compile Include="Models\ProjectSummary.cs" />

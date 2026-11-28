@@ -58,6 +58,16 @@ namespace JiraClone_EF6.Web
                 .As<IBoardService>()
                 .InstancePerRequest();
 
+            // Repositorio de columnas y estados del tablero.
+            builder.RegisterType<BoardColumnRepository>()
+                .As<IBoardColumnRepository>()
+                .InstancePerRequest();
+
+            // Servicio de configuración de columnas.
+            builder.RegisterType<BoardColumnService>()
+                .As<IBoardColumnService>()
+                .InstancePerRequest();
+
             // Identity continúa administrado mediante OWIN.
             var container = builder.Build();
 
