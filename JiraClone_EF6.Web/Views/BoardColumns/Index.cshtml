@@ -1,0 +1,122 @@
+﻿@model JiraClone_EF6.Web.ViewModels.Boards.BoardColumnsIndexViewModel
+@{
+    ViewBag.Title = "Columnas del tablero";
+}
+
+@* Razor codifica los valores para mostrarlos como texto seguro. *@
+
+<div class="container py-4">
+    <p>
+        @Html.ActionLink("Volver al tablero", "Details", "Boards",
+                 new { projectId = Model.ProjectId, id = Model.BoardId }, null)
+    </p>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Columnas del tablero</h1>
+
+        @* El botón solo se muestra a quien puede administrar. *@
+        @if (Model.CanManage)
+        {
+            @Html.ActionLink("Nueva columna", "Create",
+                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                     new { @class = "btn btn-primary" })
+        }
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success" role="status">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert">
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (Model.Columns.Count == 0)
+    {
+        <div class="alert alert-info">
+            Este tablero todavía no tiene columnas.
+        </div>
+    }
+    else
+    {
+        foreach (var column in Model.Columns)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h2 class="h5">
+                            <span class="text-muted">#@column.Position</span>
+                            @column.Name
+                        </h2>
+
+                        @if (column.WipLimit.HasValue)
+                        {
+                            <span class="badge bg-warning text-dark">
+                                Límite WIP: @column.WipLimit.Value
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Sin límite WIP</span>
+                        }
+                    </div>
+
+                    @if (column.Statuses.Count == 0)
+                    {
+                        <p class="text-muted mb-2">Sin estados asignados.</p>
+                    }
+                    else
+                    {
+                        <p class="mb-2">
+                            @foreach (var status in column.Statuses)
+                            {
+                                <span class="badge bg-primary me-1">
+                                    @status.Name (@status.CategoryLabel)
+                                </span>
+                            }
+                        </p>
+                    }
+
+                    @* Asociar estados solo aparece para quien administra. *@
+                    @if (Model.CanManage && Model.AvailableStatuses.Count > 0)
+                    {
+                        using (Html.BeginForm("AssignStatus", "BoardColumns",
+                            FormMethod.Post, new { @class = "d-flex gap-2 mt-2" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                            <input type="hidden" name="boardId" value="@Model.BoardId" />
+                            <input type="hidden" name="boardColumnId" value="@column.BoardColumnId" />
+
+                            @Html.DropDownList("workflowStatusId",
+                                     Model.AvailableStatuses,
+                                     "Seleccione un estado",
+                                     new
+                                     {
+                                         id = "status_" + column.BoardColumnId,
+                                         @class = "form-select form-select-sm"
+                                     })
+
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                Asignar estado
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
+        }
+
+        if (Model.CanManage && Model.AvailableStatuses.Count == 0)
+        {
+            <p class="text-muted">
+                Todos los estados del flujo ya están asignados a una columna.
+            </p>
+        }
+    }
+</div>

@@ -198,6 +198,10 @@
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="App_Start\Startup.Auth.cs" />
     <Compile Include="Controllers\AccountController.cs" />
+    <Compile Include="Controllers\BoardColumnsController.cs" />
+    <Compile Include="ViewModels\Boards\BoardColumnCreateViewModel.cs" />
+    <Compile Include="ViewModels\Boards\BoardColumnItemViewModel.cs" />
+    <Compile Include="ViewModels\Boards\BoardColumnsIndexViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardCreateViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardIndexViewModel.cs" />
     <Compile Include="Controllers\BoardsController.cs" />
@@ -219,6 +223,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Startup.cs" />
     <Compile Include="ViewModels\Boards\BoardItemViewModel.cs" />
+    <Compile Include="ViewModels\Boards\BoardStatusViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectCreateViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectDetailsViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectIndexViewModel.cs" />
@@ -300,6 +305,8 @@
     <Content Include="Views\Projects\Details.cshtml" />
     <Content Include="Views\Projects\Index.cshtml" />
     <Content Include="Views\Projects\Create.cshtml" />
+    <Content Include="Views\BoardColumns\Create.cshtml" />
+    <Content Include="Views\BoardColumns\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

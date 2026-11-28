@@ -8,14 +8,14 @@
 @* Mensaje de confirmación después de crear el tablero. *@
 @if (TempData["Success"] != null)
 {
-<div class="alert alert-success" role="status">
-    @TempData["Success"]
-</div>
+    <div class="alert alert-success" role="status">
+        @TempData["Success"]
+    </div>
 }
 
 <p>
     @Html.ActionLink("Volver a los tableros", "Index",
-    new { projectId = Model.ProjectId })
+             new { projectId = Model.ProjectId })
 </p>
 
 <div class="container py-4">
@@ -31,6 +31,11 @@
                 <dt class="col-sm-3">Proyecto</dt>
                 <dd class="col-sm-9">@Model.ProjectId</dd>
             </dl>
+
+            @* Entrada a la configuración de columnas de este tablero. *@
+            @Html.ActionLink("Ver columnas", "Index", "BoardColumns",
+                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                     new { @class = "btn btn-outline-primary" })
         </div>
     </div>
 </div>
