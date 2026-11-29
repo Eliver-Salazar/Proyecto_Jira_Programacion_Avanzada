@@ -1,53 +1,268 @@
-﻿<!DOCTYPE html>
-<html>
+﻿@{
+    var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
+    var signedIn = Request.IsAuthenticated;
+}
+<!DOCTYPE html>
+<html lang="es">
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewBag.Title - Mi aplicación ASP.NET</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title | JiraClone</title>
     @Styles.Render("~/Content/css")
     @Scripts.Render("~/bundles/modernizr")
+    <style>
+        .jc-header {
+            padding-block: .85rem;
+        }
 
-</head>
-@if (Request.IsAuthenticated)
-{
-    <script>// Este bloque queda también en la copia histórica de la página.
-        window.addEventListener("pageshow", function (event) {
-            if (event.persisted) {
-                // Solicita nuevamente la página para que el servidor
-                // compruebe la autenticación y los permisos actuales.
-                window.location.reload();
+        .jc-app .jc-header .navbar-nav {
+            gap: .5rem;
+        }
+
+        .jc-header #loginLink, .jc-header #registerLink {
+            display: inline-block;
+            padding: .55rem .9rem;
+            border-radius: 9px;
+            font-weight: 650;
+        }
+
+        .jc-header #loginLink {
+            background: #233f91;
+            color: white;
+        }
+
+        .jc-header #registerLink {
+            color: #233f91;
+            background: #edf1ff;
+        }
+
+        .jc-header #loginLink:hover {
+            background: #182e72;
+        }
+
+        .jc-header #registerLink:hover {
+            background: #dde5ff;
+        }
+
+        /* Las vistas públicas ocupan todo el ancho disponible. */
+        .jc-public {
+            min-height: calc(100vh - 65px);
+            padding: clamp(1rem, 4vw, 3.5rem);
+        }
+
+        .jc-entry, .jc-landing {
+            margin: 0 auto;
+        }
+
+        .jc-entry {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+            max-width: 1030px;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid #dce4ef;
+            background: #fff;
+            box-shadow: 0 22px 65px #17264918;
+        }
+
+        .jc-entry-aside, .jc-landing-hero {
+            color: #fff;
+            background: radial-gradient(ellipse at 95% 0%, #5367bf, transparent 65%), linear-gradient(140deg, #151f3c, #303172);
+        }
+
+        .jc-entry-aside {
+            padding: clamp(1.5rem, 4vw, 3.5rem);
+        }
+
+            .jc-entry-aside p, .jc-landing-hero p {
+                color: #e0e8ff;
+                line-height: 1.65;
             }
-        });</script>
-}
-<body>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark">
-        <div class="container">
-            @Html.ActionLink("Nombre de la aplicación", "Index", "Home", new { area = "" }, new { @class = "navbar-brand" })
-            <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" title="Alternar navegación" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1">
-                    <li>@Html.ActionLink("Inicio", "Index", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                    <li>@Html.ActionLink("Acerca de", "About", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                    <li>@Html.ActionLink("Contacto", "Contact", "Home", new { area = "" }, new { @class = "nav-link" })</li>
-                </ul>
-                @Html.Partial("_LoginPartial")
-            </div>
-        </div>
-    </nav>
-    <div class="container body-content">
-        @RenderBody()
-        <hr />
-        <footer>
-            <p>&copy; @DateTime.Now.Year - Mi aplicación ASP.NET</p>
-        </footer>
-    </div>
 
+            .jc-entry-aside h2 {
+                font-size: clamp(1.7rem, 3vw, 2.45rem);
+                letter-spacing: -.04em;
+            }
+
+        .jc-entry-form {
+            padding: clamp(1.4rem, 4vw, 3.4rem);
+            min-width: 0;
+        }
+
+            .jc-entry-form h1 {
+                margin: 0 0 .5rem;
+                font-weight: 750;
+                font-size: clamp(1.8rem, 4vw, 2.65rem);
+                letter-spacing: -.045em;
+            }
+
+            .jc-entry-form form {
+                margin-top: 1.4rem;
+            }
+
+        .jc-field {
+            margin-bottom: 1rem;
+        }
+
+            .jc-field label {
+                display: block;
+                margin-bottom: .4rem;
+                font-weight: 650;
+            }
+
+        .jc-entry-form .form-control {
+            width: 100%;
+            max-width: none;
+            min-height: 50px;
+            border-radius: 10px;
+            font-size: 1rem;
+        }
+
+        .jc-entry-form .text-danger {
+            display: block;
+            margin-top: .25rem;
+        }
+
+        .jc-remember {
+            display: flex;
+            align-items: center;
+            gap: .55rem;
+            margin-bottom: 1rem;
+        }
+
+        .jc-entry .jc-primary, .jc-landing .jc-primary {
+            min-height: 48px;
+            padding: .8rem 1.25rem;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            background: #284bc0;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .jc-entry .jc-primary {
+            width: 100%;
+        }
+
+            .jc-entry .jc-primary:hover, .jc-landing .jc-primary:hover {
+                background: #183798;
+                color: #fff;
+            }
+
+        .jc-entry-link {
+            margin: 1.2rem 0 0;
+        }
+
+        .jc-landing {
+            max-width: 1240px;
+        }
+
+        .jc-landing-hero {
+            padding: clamp(1.5rem, 7vw, 5.5rem);
+            border-radius: 24px;
+        }
+
+        .jc-landing h1 {
+            max-width: 16ch;
+            font-size: clamp(2.25rem, 6vw, 4.7rem);
+            line-height: 1.05;
+            letter-spacing: -.055em;
+            font-weight: 780;
+        }
+
+        .jc-landing-hero p {
+            max-width: 57ch;
+            font-size: 1.12rem;
+        }
+
+        .jc-entry-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .65rem;
+            margin-top: 1.35rem;
+        }
+
+        .jc-landing-hero .jc-primary {
+            background: #fff;
+            color: #233f91;
+        }
+
+            .jc-landing-hero .jc-primary:hover {
+                background: #e5edff;
+                color: #182e72;
+            }
+
+        .jc-entry-actions .btn-outline-light {
+            padding: .8rem 1.25rem;
+            border-radius: 11px;
+            font-weight: 650;
+        }
+
+        .jc-feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+            margin-top: 1.2rem;
+        }
+
+        .jc-feature {
+            padding: 1.35rem;
+            background: #fff;
+            border: 1px solid #dce4ef;
+            border-radius: 14px;
+        }
+
+            .jc-feature h2 {
+                font-size: 1.16rem;
+                font-weight: 730;
+            }
+
+            .jc-feature p {
+                margin: 0;
+                color: #485773;
+            }
+
+        @@media (max-width: 760px) {
+            .jc-entry, .jc-feature-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
+</head>
+<body class="jc-app">
+    <a class="visually-hidden-focusable" href="#contenido">Ir al contenido</a>
+    <header class="jc-header">
+        <a class="jc-brand" href="@Url.Action("Index", "Home")">
+            <span class="jc-mark" aria-hidden="true">J</span> JiraClone
+        </a>
+        @Html.Partial("_LoginPartial")
+    </header>
+    <div class="@(signedIn ? "jc-shell" : "")">
+        @if (signedIn)
+        {
+            <aside class="jc-sidebar">
+                <nav aria-label="Navegación principal">
+                    <p class="jc-nav-label">Espacio de trabajo</p>
+                    <a class="jc-nav-item @(controller == "Home" ? "is-active" : "")" href="@Url.Action("Index", "Home")">Inicio</a>
+                    <a class="jc-nav-item @(controller == "Projects" || controller == "Issues" ? "is-active" : "")" href="@Url.Action("Index", "Projects")">Mis proyectos</a>
+                </nav>
+            </aside>
+        }
+        <main id="contenido" class="@(signedIn ? "jc-main" : "jc-public")">
+            @RenderBody()
+        </main>
+    </div>
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
     @RenderSection("scripts", required: false)
+    @if (signedIn)
+    {
+        <script>
+            // Vuelve a comprobar la sesión al regresar desde el historial.
+            window.addEventListener("pageshow", function (event) {
+                if (event.persisted) window.location.reload();
+            });
+        </script>
+    }
 </body>
 </html>

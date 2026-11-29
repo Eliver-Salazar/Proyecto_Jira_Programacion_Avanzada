@@ -1,20 +1,188 @@
-﻿/* Set padding to keep content from hitting the edges */
-.body-content {
-    margin-top: 15px;
-    padding-left: 15px;
-    padding-right: 15px;
+﻿/* Estructura compartida del espacio de trabajo. */
+.jc-app {
+    --jc-border: #dce4ef;
+    --jc-accent: #2455d6;
+    margin: 0;
+    color: #182843;
+    background: #f5f7fb;
+    font-family: "Segoe UI", system-ui, sans-serif;
 }
 
-/* Override the default bootstrap behavior where horizontal description lists 
-   will truncate terms that are too long to fit in the left column 
-*/
-.dl-horizontal dt {
-    white-space: normal;
+.jc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    min-height: 60px;
+    padding: .65rem 1.5rem;
+    background: #fff;
+    border-bottom: 1px solid var(--jc-border);
 }
 
-/* Set width on the form input elements since they're 100% wide by default */
-input,
-select,
-textarea {
-    max-width: 280px;
+.jc-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    color: #182843;
+    font-size: 1.15rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.jc-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--jc-accent);
+    color: #fff;
+}
+
+.jc-header .navbar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: .9rem;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+}
+
+.jc-shell {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    min-height: calc(100vh - 60px);
+}
+
+.jc-sidebar {
+    padding: 1.45rem .85rem;
+    border-right: 1px solid var(--jc-border);
+    background: #fff;
+}
+
+.jc-nav-label {
+    margin: 0 .65rem .65rem;
+    color: #536584;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+
+.jc-nav-item {
+    display: block;
+    padding: .65rem .8rem;
+    border-radius: 8px;
+    color: #334764;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+    .jc-nav-item:hover,
+    .jc-nav-item.is-active {
+        color: #183d9f;
+        background: #e8efff;
+    }
+
+.jc-main {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+    .jc-main > .container {
+        max-width: 1200px;
+        margin-inline: 0;
+        padding-inline: 0;
+    }
+
+    .jc-main h1 {
+        font-size: clamp(1.55rem, 3vw, 2.15rem);
+        font-weight: 750;
+        overflow-wrap: anywhere;
+    }
+
+    .jc-welcome,
+    .jc-main .card,
+    .jc-main .table-responsive {
+        border: 1px solid var(--jc-border);
+        border-radius: 14px;
+        background: #fff;
+    }
+
+.jc-welcome {
+    max-width: 850px;
+    padding: clamp(1.25rem, 5vw, 3.5rem);
+    border-top: 4px solid var(--jc-accent);
+}
+
+    .jc-welcome .jc-nav-label {
+        margin-left: 0;
+    }
+
+.jc-main .table {
+    margin-bottom: 0;
+}
+
+    .jc-main .table th,
+    .jc-main .table td {
+        padding: .8rem 1rem;
+        vertical-align: middle;
+    }
+
+    .jc-main .table thead th {
+        background: #eef3fa;
+        color: #334764;
+    }
+
+.jc-main textarea.form-control {
+    min-height: 6rem;
+}
+
+.jc-main .form-control,
+.jc-main .form-select {
+    max-width: 44rem;
+}
+
+.jc-main .btn-primary {
+    background: var(--jc-accent);
+    border-color: var(--jc-accent);
+}
+
+    .jc-main .btn-primary:hover {
+        background: #173da8;
+        border-color: #173da8;
+    }
+
+.jc-app :focus-visible {
+    outline: 2px solid #2455d6;
+    outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+    .jc-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .jc-header {
+        padding-inline: 1rem;
+    }
+
+    .jc-sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--jc-border);
+        padding: .6rem 1rem;
+    }
+
+        .jc-sidebar .jc-nav-label {
+            display: none;
+        }
+
+    .jc-nav-item {
+        display: inline-block;
+    }
+
+    .jc-main .d-flex.justify-content-between {
+        flex-wrap: wrap;
+        gap: .65rem;
+    }
 }

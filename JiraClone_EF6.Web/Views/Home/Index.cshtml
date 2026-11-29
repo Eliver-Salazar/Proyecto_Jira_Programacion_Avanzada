@@ -1,33 +1,245 @@
 ﻿@{
-    ViewBag.Title = "Home Page";
+    ViewBag.Title = "Inicio";
 }
-
-<main>
-    <section class="row" aria-labelledby="aspnetTitle">
-        <h1 id="title">ASP.NET</h1>
-        <p class="lead">ASP.NET is a free web framework for building great Web sites and Web applications using HTML, CSS and JavaScript.</p>
-        <p><a href="https://asp.net" class="btn btn-primary btn-md">Learn more &raquo;</a></p>
+@if (Request.IsAuthenticated)
+{
+    <section class="jc-welcome">
+        <h1>Tu espacio de trabajo</h1>
+        <p>Abre un proyecto para consultar sus tareas y seguir su avance.</p>
+        @Html.ActionLink("Ver mis proyectos", "Index", "Projects", null, new { @class = "btn btn-primary" })
     </section>
+}
+else
+{
+    <div class="jc-landing">
+        <section class="jc-landing-hero">
+            <h1>Un lugar para organizar el trabajo de tu equipo</h1>
+            <p>JiraClone reúne proyectos y tareas en un mismo espacio. Cada integrante puede consultar el trabajo, identificar responsables y seguir el avance según su rol.</p>
+            <div class="jc-entry-actions">
+                @Html.ActionLink("Crear una cuenta", "Register", "Account", null, new { @class = "btn jc-primary" })
+                @Html.ActionLink("Iniciar sesión", "Login", "Account", null, new { @class = "btn btn-outline-light" })
+            </div>
+        </section>
+        <section class="jc-feature-grid" aria-label="Qué puedes hacer con JiraClone">
+            <article class="jc-feature"><h2>Organiza por proyecto</h2><p>Reúne el trabajo de cada iniciativa en un espacio propio.</p></article>
+            <article class="jc-feature"><h2>Define responsabilidades</h2><p>Registra tareas con una prioridad y un responsable para que el equipo sepa qué atender.</p></article>
+            <article class="jc-feature"><h2>Consulta el avance</h2><p>Explora el trabajo en lista o agrupado por estado.</p></article>
+        </section>
 
-    <div class="row">
-        <section class="col-md-4" aria-labelledby="gettingStartedTitle">
-            <h2 id="gettingStartedTitle">Getting started</h2>
-            <p>
-                ASP.NET MVC gives you a powerful, patterns-based way to build dynamic websites that
-                enables a clean separation of concerns and gives you full control over markup
-                for enjoyable, agile development.
-            </p>
-            <p><a class="btn btn-outline-dark" href="https://go.microsoft.com/fwlink/?LinkId=301865">Learn more &raquo;</a></p>
-        </section>
-        <section class="col-md-4" aria-labelledby="librariesTitle">
-            <h2 id="librariesTitle">Get more libraries</h2>
-            <p>NuGet is a free Visual Studio extension that makes it easy to add, remove, and update libraries and tools in Visual Studio projects.</p>
-            <p><a class="btn btn-outline-dark" href="https://go.microsoft.com/fwlink/?LinkId=301866">Learn more &raquo;</a></p>
-        </section>
-        <section class="col-md-4" aria-labelledby="hostingTitle">
-            <h2 id="hostingTitle">Web Hosting</h2>
-            <p>You can easily find a web hosting company that offers the right mix of features and price for your applications.</p>
-            <p><a class="btn btn-outline-dark" href="https://go.microsoft.com/fwlink/?LinkId=301867">Learn more &raquo;</a></p>
+        <section class="jc-demo" id="jc-demo" aria-labelledby="jc-demo-title">
+            <header class="jc-demo-head">
+                <div>
+                    <span class="jc-demo-tag">DEMO INTERACTIVA</span>
+                    <h2 id="jc-demo-title">Lanzamiento del portal</h2>
+                    <p>Prueba el tablero cambiando el estado de una tarea de ejemplo.</p>
+                </div>
+                <button type="button" class="btn btn-outline-secondary" data-reset hidden>Reiniciar demo</button>
+            </header>
+            <div class="jc-demo-grid">
+                @{
+                    var stages = new[] { "Por hacer", "En curso", "Completado" };
+                    var titles = new[] { "Preparar guía de bienvenida", "Revisar navegación móvil", "Diseñar pantalla de acceso", "Validar formulario de registro", "Definir alcance del portal", "Aprobar paleta y tipografía" };
+                    var teams = new[] { "Contenido", "Calidad", "Diseño", "Desarrollo", "Producto", "Diseño" };
+                }
+                @for (var stage = 0; stage < stages.Length; stage++)
+                {
+                    <section class="jc-demo-lane" data-lane="@stage">
+                        <h3><span class="jc-demo-dot" aria-hidden="true"></span>@stages[stage] <span class="jc-demo-count" data-count>2</span></h3>
+                        <div data-cards>
+                            @for (var position = stage * 2; position < stage * 2 + 2; position++)
+                            {
+                                <article class="jc-demo-card" data-home="@stage">
+                                    <span class="jc-demo-key">DEMO-@(position + 1)</span>
+                                    <h4>@titles[position]</h4>
+                                    <p>@teams[position]</p>
+                                    <label hidden>
+                                        <span class="visually-hidden">Estado de @titles[position]</span>
+                                        <select class="form-select form-select-sm" data-stage>
+                                            @for (var option = 0; option < stages.Length; option++)
+                                            {
+                                                <option value="@option" selected="@(option == stage ? "selected" : null)">@stages[option]</option>
+                                            }
+                                        </select>
+                                    </label>
+                                </article>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+            <p class="jc-demo-note">Datos ficticios. Los cambios duran hasta que recargues la página.</p>
+            <div class="visually-hidden" role="status" data-announcement></div>
         </section>
     </div>
-</main>
+    <style>
+        .jc-demo {
+            margin-top: 1.65rem;
+            padding: clamp(1rem, 3vw, 2rem);
+            background: white;
+            border: 1px solid #dce4ef;
+            border-radius: 20px;
+            box-shadow: 0 14px 35px #17264912;
+        }
+
+        .jc-demo-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .8rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .jc-demo-tag {
+            color: #3d458e;
+            background: #edeeff;
+            border-radius: 6px;
+            padding: .3rem .55rem;
+            font-size: .71rem;
+            font-weight: 750;
+            letter-spacing: .07em;
+        }
+
+        .jc-demo-head h2 {
+            margin: .65rem 0 .3rem;
+            font-weight: 750;
+            letter-spacing: -.035em;
+        }
+
+        .jc-demo-head p, .jc-demo-note {
+            color: #485773;
+            margin: 0;
+        }
+
+        .jc-demo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: .9rem;
+        }
+
+        .jc-demo-lane {
+            --lane-color: #61769d;
+            background: #f0f3fa;
+            border-radius: 12px;
+            padding: .8rem;
+            border-top: 3px solid var(--lane-color);
+        }
+
+            .jc-demo-lane[data-lane="1"] {
+                --lane-color: #7760d3;
+            }
+
+            .jc-demo-lane[data-lane="2"] {
+                --lane-color: #26836f;
+            }
+
+            .jc-demo-lane h3 {
+                display: flex;
+                align-items: center;
+                gap: .5rem;
+                font-size: .95rem;
+                font-weight: 750;
+                margin: .2rem 0 .8rem;
+            }
+
+        .jc-demo-dot {
+            width: .55rem;
+            height: .55rem;
+            border-radius: 50%;
+            background: var(--lane-color);
+        }
+
+        .jc-demo-count {
+            margin-left: auto;
+            padding: .15rem .5rem;
+            border-radius: 1rem;
+            background: white;
+            color: #425679;
+        }
+
+        .jc-demo-card {
+            padding: .85rem;
+            background: white;
+            border: 1px solid #dce4ef;
+            border-radius: 10px;
+        }
+
+            .jc-demo-card + .jc-demo-card {
+                margin-top: .65rem;
+            }
+
+        .jc-demo-key {
+            color: #43419e;
+            font-size: .78rem;
+            font-weight: 750;
+        }
+
+        .jc-demo-card h4 {
+            margin: .25rem 0;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .jc-demo-card p {
+            margin: 0;
+            color: #485773;
+            font-size: .85rem;
+        }
+
+        .jc-demo-card label {
+            width: 100%;
+            margin-top: .65rem;
+        }
+
+        .jc-demo-note {
+            margin-top: 1rem;
+            font-size: .85rem;
+        }
+
+        @@media (max-width: 760px) {
+            .jc-demo-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
+    <script>
+        (function () {
+            "use strict";
+            const demo = document.getElementById("jc-demo");
+            const lanes = Array.from(demo.querySelectorAll("[data-lane]"));
+            const cards = Array.from(demo.querySelectorAll("[data-home]"));
+            const notice = demo.querySelector("[data-announcement]");
+            const reset = demo.querySelector("[data-reset]");
+
+            function recount() {
+                lanes.forEach(lane => {
+                    lane.querySelector("[data-count]").textContent =
+                        lane.querySelector("[data-cards]").children.length;
+                });
+            }
+
+            cards.forEach(card => {
+                const select = card.querySelector("[data-stage]");
+                select.closest("label").hidden = false;
+                select.addEventListener("change", () => {
+                    // Solo mueve elementos de la demo dentro del navegador.
+                    lanes[Number(select.value)].querySelector("[data-cards]").appendChild(card);
+                    recount();
+                    select.focus();
+                    notice.textContent = card.querySelector("h4").textContent +
+                        " pasó a " + select.options[select.selectedIndex].textContent + ".";
+                });
+            });
+
+            reset.hidden = false;
+            reset.addEventListener("click", () => {
+                cards.forEach(card => {
+                    card.querySelector("[data-stage]").value = card.dataset.home;
+                    lanes[Number(card.dataset.home)].querySelector("[data-cards]").appendChild(card);
+                });
+                recount();
+                notice.textContent = "Se restauró el tablero de ejemplo.";
+            });
+        }());
+    </script>
+}
