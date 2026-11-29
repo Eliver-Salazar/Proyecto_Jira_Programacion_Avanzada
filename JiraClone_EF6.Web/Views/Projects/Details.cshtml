@@ -24,6 +24,10 @@
             <span class="badge bg-primary">@Model.ProjectKey</span>
 
             <h1 class="mt-3">@Model.Name</h1>
+            @Html.ActionLink("Ver tareas", "Index", "Issues",
+                new { projectId = Model.ProjectId },
+                new { @class = "btn btn-primary mt-2" })
+
 
             <dl class="row mt-4">
                 <dt class="col-sm-3">Identificador</dt>
