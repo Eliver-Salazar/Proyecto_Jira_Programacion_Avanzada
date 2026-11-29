@@ -6,25 +6,23 @@
 
 @* Razor codifica todo el texto del usuario; no se usa Html.Raw. *@
 
-<div class="container py-4">
+<div class="container jc-work" id="issue-work">
     <p>
         @Html.ActionLink("Volver al proyecto", "Details", "Projects",
                  new { id = Model.ProjectId }, null)
     </p>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>
-            Tareas
-            <small class="text-muted">@Model.ProjectKey · @Model.ProjectName</small>
-        </h1>
-
+    <header class="jc-issue-hero">
+        <div>
+            <span class="jc-project-key">@Model.ProjectKey</span>
+            <h1>@Model.ProjectName</h1>
+            <p>Espacio de trabajo / Tareas</p>
+        </div>
         @if (Model.CanWrite)
         {
-            @Html.ActionLink("Crear tarea", "Create",
-                     new { projectId = Model.ProjectId },
-                     new { @class = "btn btn-primary" })
+            @Html.ActionLink("+ Crear tarea", "Create", new { projectId = Model.ProjectId }, new { @class = "btn btn-light" })
         }
-    </div>
+    </header>
 
     @if (Model.Issues.Count == 0)
     {
@@ -34,7 +32,24 @@
     }
     else
     {
-        <div class="table-responsive">
+        <div class="jc-tools" id="issue-tools" hidden>
+            <div class="jc-switch" role="group" aria-label="Vista de tareas">
+                <button type="button" data-mode="list" aria-pressed="true">Lista</button>
+                <button type="button" data-mode="board" aria-pressed="false">Por estado</button>
+            </div>
+            <label>
+                <span class="visually-hidden">Buscar tareas en esta página</span>
+                <input id="issue-search" type="search" class="form-control" placeholder="Buscar por título o clave">
+            </label>
+            <label>
+                <span class="visually-hidden">Filtrar por estado</span>
+                <select id="issue-status" class="form-select"><option value="">Todos los estados</option></select>
+            </label>
+            <p id="issue-count" role="status"></p>
+        </div>
+        <div id="issue-board" class="jc-board" aria-label="Tareas agrupadas por estado" hidden></div>
+        <p id="issue-empty" class="alert alert-light" hidden>No hay tareas que coincidan con estos filtros.</p>
+        <div class="table-responsive" id="issue-list">
             <table class="table table-hover">
                 <thead>
                     <tr>
@@ -50,12 +65,12 @@
                 <tbody>
                     @foreach (var issue in Model.Issues)
                     {
-                        <tr>
-                            <td>@issue.IssueKey</td>
+                        <tr data-status="@issue.StatusName">
+                            <td><span class="jc-issue-key">@issue.IssueKey</span></td>
                             <td>@issue.Title</td>
                             <td>@issue.TypeName</td>
                             <td>@issue.PriorityName</td>
-                            <td><span class="badge bg-secondary">@issue.StatusName</span></td>
+                            <td><span class="jc-status">@issue.StatusName</span></td>
                             <td>@issue.AssigneeName</td>
                             <td>
                                 @Html.ActionLink("Ver detalle", "Details",
@@ -88,3 +103,83 @@
         }
     </div>
 </div>
+
+@section scripts {
+    <script>
+(function () {
+    "use strict";
+    const tools = document.getElementById("issue-tools");
+    if (!tools) return;
+
+    const list = document.getElementById("issue-list");
+    const board = document.getElementById("issue-board");
+    const search = document.getElementById("issue-search");
+    const status = document.getElementById("issue-status");
+    const buttons = Array.from(tools.querySelectorAll("[data-mode]"));
+    const rows = Array.from(list.querySelectorAll("tbody tr"));
+    let mode = "list";
+
+    function element(tag, className, text) {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = text;
+        return node;
+    }
+
+    function normalize(text) {
+        return text.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    const states = new Set(rows.map(row => row.dataset.status || "Sin estado"));
+    states.forEach(state => status.add(new Option(state, state)));
+
+    function render() {
+        // Usa las mismas tareas y enlaces que el servidor ya autorizó para esta página.
+        const query = normalize(search.value.trim());
+        const groups = new Map();
+        let count = 0;
+        rows.forEach(row => {
+            const state = row.dataset.status || "Sin estado";
+            const text = row.cells[0].textContent + " " + row.cells[1].textContent;
+            const matches = normalize(text).includes(query) && (!status.value || status.value === state);
+            row.hidden = !matches;
+            if (!matches) return;
+            count++;
+            if (!groups.has(state)) groups.set(state, []);
+            groups.get(state).push(row);
+        });
+        document.getElementById("issue-empty").hidden = count !== 0;
+        document.getElementById("issue-count").textContent = count + " de " + rows.length + " en esta página";
+        list.hidden = mode !== "list" || count === 0;
+        board.hidden = mode !== "board" || count === 0;
+        board.replaceChildren();
+        if (board.hidden) return;
+
+        groups.forEach((items, state) => {
+            const column = element("section", "jc-lane", "");
+            column.append(element("h2", "jc-lane-title", state + " · " + items.length));
+            items.forEach(row => {
+                const card = row.querySelector("a").cloneNode(false);
+                card.className = "jc-ticket";
+                card.append(element("span", "jc-issue-key", row.cells[0].textContent.trim()));
+                card.append(element("strong", "", row.cells[1].textContent.trim()));
+                const owner = row.cells[5].textContent.trim() || "Sin asignar";
+                card.append(element("small", "", row.cells[3].textContent.trim() + " · " + owner));
+                column.append(card);
+            });
+            board.append(column);
+        });
+    }
+
+    buttons.forEach(button => button.addEventListener("click", () => {
+        mode = button.dataset.mode;
+        buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+        render();
+    }));
+    search.addEventListener("input", render);
+    status.addEventListener("change", render);
+    tools.hidden = false;
+    render();
+}());
+    </script>
+}
