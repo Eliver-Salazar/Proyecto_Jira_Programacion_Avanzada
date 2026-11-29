@@ -35,5 +35,10 @@ namespace JiraClone_EF6.Domain.Interfaces
         // Lanza BoardColumnConflictException si el estado ya está asignado.
         Task AssignStatusAsync(
             int boardId, int boardColumnId, int workflowStatusId);
+
+        // Quita la asociación entre un estado y una columna del tablero.
+        // Devuelve falso si ese estado no estaba asignado a esa columna.
+        Task<bool> RemoveStatusAsync(
+            int boardId, int boardColumnId, int workflowStatusId);
     }
 }

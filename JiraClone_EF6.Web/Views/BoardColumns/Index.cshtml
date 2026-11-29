@@ -73,14 +73,38 @@
                     }
                     else
                     {
-                        <p class="mb-2">
+                        <div class="d-flex flex-wrap gap-2 mb-2">
                             @foreach (var status in column.Statuses)
                             {
-                                <span class="badge bg-primary me-1">
+                                <div class="badge bg-primary d-inline-flex align-items-center">
                                     @status.Name (@status.CategoryLabel)
-                                </span>
+
+                                    @* Quitar un estado solo aparece para quien administra. *@
+                                    @if (Model.CanManage)
+                                    {
+                                        using (Html.BeginForm("RemoveStatus", "BoardColumns",
+                                            FormMethod.Post,
+                                            new
+                                            {
+                                                @class = "d-inline ms-2",
+                                                onsubmit = "return confirm('¿Quitar este estado de la columna? Las tareas con este estado dejarán de mostrarse en el tablero hasta que lo asigne a otra columna.');"
+                                            }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                                            <input type="hidden" name="boardId" value="@Model.BoardId" />
+                                            <input type="hidden" name="boardColumnId" value="@column.BoardColumnId" />
+                                            <input type="hidden" name="workflowStatusId" value="@status.WorkflowStatusId" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-link p-0 text-white text-decoration-none"
+                                                    title="Quitar estado"
+                                                    aria-label="Quitar estado @status.Name">&times;</button>
+                                        }
+                                    }
+                                </div>
                             }
-                        </p>
+                        </div>
                     }
 
                     @* Asociar estados solo aparece para quien administra. *@

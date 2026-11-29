@@ -174,6 +174,42 @@ namespace JiraClone_EF6.Application.Services
                 boardId, boardColumnId, workflowStatusId);
         }
 
+        public async Task RemoveStatusAsync(
+            int projectId,
+            int boardId,
+            int boardColumnId,
+            int workflowStatusId,
+            string userId)
+        {
+            ValidateUser(userId);
+            ValidateIds(projectId, boardId);
+
+            if (boardColumnId <= 0 || workflowStatusId <= 0)
+            {
+                throw new ArgumentException(
+                    "Seleccione una columna y un estado válidos.");
+            }
+
+            await EnsureCanManageAsync(projectId, userId);
+            await EnsureBoardExistsAsync(projectId, boardId);
+
+            // La columna debe estar activa y pertenecer a este tablero.
+            if (!await _columnRepository.ColumnExistsAsync(
+                    boardId, boardColumnId))
+            {
+                throw new ArgumentException(
+                    "La columna no existe en este tablero.");
+            }
+
+            // Solo se quita la asociación; las tareas no se modifican.
+            if (!await _columnRepository.RemoveStatusAsync(
+                    boardId, boardColumnId, workflowStatusId))
+            {
+                throw new ArgumentException(
+                    "El estado no está asignado a esa columna.");
+            }
+        }
+
         private async Task EnsureCanManageAsync(int projectId, string userId)
         {
             if (!await _accessService.CanManageAsync(projectId, userId))

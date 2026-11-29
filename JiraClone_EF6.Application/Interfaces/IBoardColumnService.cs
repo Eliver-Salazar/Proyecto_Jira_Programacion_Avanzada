@@ -36,5 +36,15 @@ namespace JiraClone_EF6.Application.Interfaces
             int boardColumnId,
             int workflowStatusId,
             string userId);
+
+        // Requiere CanManageAsync. Quita un estado de una columna; las
+        // tareas con ese estado dejan de mostrarse en el tablero hasta que
+        // se asigne a otra columna. No modifica ninguna tarea.
+        Task RemoveStatusAsync(
+            int projectId,
+            int boardId,
+            int boardColumnId,
+            int workflowStatusId,
+            string userId);
     }
 }

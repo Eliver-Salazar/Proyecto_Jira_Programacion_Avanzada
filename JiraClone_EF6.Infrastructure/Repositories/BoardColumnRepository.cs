@@ -233,6 +233,41 @@ namespace JiraClone_EF6.Infrastructure.Repositories
             }
         }
 
+        public async Task<bool> RemoveStatusAsync(
+            int boardId, int boardColumnId, int workflowStatusId)
+        {
+            RequirePositive(boardId, nameof(boardId));
+            RequirePositive(boardColumnId, nameof(boardColumnId));
+            RequirePositive(workflowStatusId, nameof(workflowStatusId));
+
+            // Se filtra por tablero, columna y estado a la vez: nunca se
+            // quita una asociación de otro tablero.
+            var link = await _context.BoardColumnStatuses
+                .FirstOrDefaultAsync(item => item.BoardId == boardId
+                                             && item.BoardColumnId == boardColumnId
+                                             && item.WorkflowStatusId == workflowStatusId);
+
+            if (link == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                // Es una sola fila: SaveChangesAsync ya es atómico por sí mismo.
+                _context.BoardColumnStatuses.Remove(link);
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException)
+            {
+                // Evita que la eliminación fallida quede pendiente en el
+                // contexto; el error técnico se conserva para diagnóstico.
+                _context.Entry(link).State = EntityState.Unchanged;
+                throw;
+            }
+        }
+
         private static void RequirePositive(int value, string name)
         {
             if (value <= 0)

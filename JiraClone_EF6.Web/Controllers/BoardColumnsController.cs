@@ -259,6 +259,72 @@ namespace JiraClone_EF6.Web.Controllers
                 new { projectId = projectId.Value, boardId = boardId.Value });
         }
 
+        // POST /BoardColumns/RemoveStatus
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> RemoveStatus(
+            int? projectId,
+            int? boardId,
+            int? boardColumnId,
+            int? workflowStatusId)
+        {
+            if (!IsValid(projectId) || !IsValid(boardId))
+            {
+                return HttpNotFound();
+            }
+
+            var userId = User.Identity.GetUserId();
+
+            var denied = await CheckCanManageAsync(projectId.Value, userId);
+
+            if (denied != null)
+            {
+                return denied;
+            }
+
+            if (!IsValid(boardColumnId) || !IsValid(workflowStatusId))
+            {
+                TempData["Error"] = "Seleccione el estado que desea quitar.";
+
+                return RedirectToAction("Index",
+                    new { projectId = projectId.Value, boardId = boardId.Value });
+            }
+
+            try
+            {
+                await _columnService.RemoveStatusAsync(
+                    projectId.Value,
+                    boardId.Value,
+                    boardColumnId.Value,
+                    workflowStatusId.Value,
+                    userId);
+
+                TempData["Success"] = "Estado quitado de la columna.";
+            }
+            catch (BoardNotFoundException)
+            {
+                return HttpNotFound();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.Forbidden);
+            }
+            catch (ArgumentException exception)
+            {
+                TempData["Error"] = exception.Message;
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError("Error al quitar estado: {0}", exception);
+
+                TempData["Error"] =
+                    "No se pudo quitar el estado. Inténtelo nuevamente.";
+            }
+
+            return RedirectToAction("Index",
+                new { projectId = projectId.Value, boardId = boardId.Value });
+        }
+
         private static bool IsValid(int? id)
         {
             return id.HasValue && id.Value > 0;
