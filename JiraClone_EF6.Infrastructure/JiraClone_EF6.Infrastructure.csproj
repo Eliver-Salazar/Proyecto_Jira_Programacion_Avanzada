@@ -140,6 +140,8 @@
     <Compile Include="Repositories\BoardRepository.cs" />
     <Compile Include="Repositories\ProjectAccessRepository.cs" />
     <Compile Include="Repositories\ProjectRepository.cs" />
+    <Compile Include="Repositories\IssueCatalogRepository.cs" />
+    <Compile Include="Repositories\IssueRepository.cs" />
     <Compile Include="SprintIssues.cs">
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>
