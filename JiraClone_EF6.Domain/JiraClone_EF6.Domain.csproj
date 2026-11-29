@@ -47,12 +47,14 @@
     <Compile Include="Exceptions\DuplicateBoardColumnNameException.cs" />
     <Compile Include="Exceptions\DuplicateBoardNameException.cs" />
     <Compile Include="Exceptions\DuplicateProjectKeyException.cs" />
+    <Compile Include="Interfaces\IBoardCardRepository.cs" />
     <Compile Include="Interfaces\IBoardColumnRepository.cs" />
     <Compile Include="Interfaces\IBoardRepository.cs" />
     <Compile Include="Exceptions\IssueNotFoundException.cs" />
     <Compile Include="Exceptions\IssueRuleException.cs" />
     <Compile Include="Interfaces\IIssueCatalogRepository.cs" />
     <Compile Include="Interfaces\IIssueRepository.cs" />
+    <Compile Include="Models\BoardCardSummary.cs" />
     <Compile Include="Models\IssueDetails.cs" />
     <Compile Include="Models\IssueSummary.cs" />
     <Compile Include="Models\LookupItem.cs" />

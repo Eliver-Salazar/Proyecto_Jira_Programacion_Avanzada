@@ -68,6 +68,16 @@ namespace JiraClone_EF6.Web
                 .As<IBoardColumnService>()
                 .InstancePerRequest();
 
+            // Lectura de tarjetas del tablero.
+            builder.RegisterType<BoardCardRepository>()
+                .As<IBoardCardRepository>()
+                .InstancePerRequest();
+
+            // Servicio de visualización del tablero.
+            builder.RegisterType<BoardViewService>()
+                .As<IBoardViewService>()
+                .InstancePerRequest();
+
             // Módulo de tareas (Carlos): repositorios.
             builder.RegisterType<IssueRepository>()
                 .As<IIssueRepository>()

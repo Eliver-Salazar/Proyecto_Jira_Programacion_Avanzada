@@ -42,9 +42,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Class1.cs" />
+    <Compile Include="DTOs\Boards\BoardCardDto.cs" />
     <Compile Include="DTOs\Boards\BoardColumnDto.cs" />
     <Compile Include="DTOs\Boards\BoardStatusDto.cs" />
     <Compile Include="DTOs\Boards\BoardSummaryDto.cs" />
+    <Compile Include="DTOs\Boards\BoardViewDto.cs" />
     <Compile Include="DTOs\Boards\CreateBoardColumnRequest.cs" />
     <Compile Include="DTOs\Boards\CreateBoardRequest.cs" />
     <Compile Include="DTOs\Comments\IssueCommentDto.cs" />
@@ -56,7 +58,9 @@
     <Compile Include="DTOs\Issues\IssueFormOptionsDto.cs" />
     <Compile Include="DTOs\Issues\LookupItemDto.cs" />
     <Compile Include="DTOs\Issues\ProjectMemberDto.cs" />
+    <Compile Include="Interfaces\IBoardViewService.cs" />
     <Compile Include="Interfaces\IIssueReadService.cs" />
+    <Compile Include="Services\BoardViewService.cs" />
     <Compile Include="Services\IssueService.cs" />
     <Compile Include="Services\IssueWorkflowService.cs" />
     <Compile Include="Interfaces\IBoardService.cs" />
