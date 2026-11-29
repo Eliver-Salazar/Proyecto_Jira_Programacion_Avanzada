@@ -70,6 +70,8 @@
     <Compile Include="Models\CreateProjectRequest.cs" />
     <Compile Include="Models\ProjectSummary.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+	<Compile Include="Interfaces\IIssueCommentRepository.cs" />
+	<Compile Include="Models\IssueCommentRecord.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

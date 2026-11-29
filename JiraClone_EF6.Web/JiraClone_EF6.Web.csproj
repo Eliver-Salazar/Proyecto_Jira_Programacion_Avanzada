@@ -191,6 +191,8 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+	<Compile Include="Controllers\IssueCommentsController.cs" />
+	<Compile Include="ViewModels\Comments\IssueCommentsViewModel.cs" />
     <Compile Include="App_Start\BundleConfig.cs" />
     <Compile Include="App_Start\DependencyConfig.cs" />
     <Compile Include="App_Start\FilterConfig.cs" />
@@ -238,6 +240,7 @@
     <Compile Include="ViewModels\Issues\IssueListItemViewModel.cs" />
   </ItemGroup>
   <ItemGroup>
+	<Content Include="Views\IssueComments\Index.cshtml" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />
     <Content Include="Content\bootstrap-grid.rtl.css" />
