@@ -32,6 +32,11 @@
                 <dd class="col-sm-9">@Model.ProjectId</dd>
             </dl>
 
+            @* Entrada a la pantalla del tablero con sus tarjetas. *@
+            @Html.ActionLink("Ver tablero", "Index", "BoardView",
+                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                     new { @class = "btn btn-primary me-2" })
+
             @* Entrada a la configuración de columnas de este tablero. *@
             @Html.ActionLink("Ver columnas", "Index", "BoardColumns",
                      new { projectId = Model.ProjectId, boardId = Model.BoardId },

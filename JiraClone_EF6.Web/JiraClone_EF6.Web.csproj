@@ -199,6 +199,8 @@
     <Compile Include="App_Start\Startup.Auth.cs" />
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\BoardColumnsController.cs" />
+    <Compile Include="Controllers\BoardViewController.cs" />
+    <Compile Include="ViewModels\Boards\BoardCardViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardColumnCreateViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardColumnItemViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardColumnsIndexViewModel.cs" />
@@ -225,6 +227,8 @@
     <Compile Include="Startup.cs" />
     <Compile Include="ViewModels\Boards\BoardItemViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardStatusViewModel.cs" />
+    <Compile Include="ViewModels\Boards\BoardViewColumnViewModel.cs" />
+    <Compile Include="ViewModels\Boards\BoardViewViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectCreateViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectDetailsViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectIndexViewModel.cs" />
@@ -315,6 +319,7 @@
     <Content Include="Views\Issues\Index.cshtml" />
     <Content Include="Views\Issues\Create.cshtml" />
     <Content Include="Views\Issues\Details.cshtml" />
+    <Content Include="Views\BoardView\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
