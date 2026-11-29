@@ -1,0 +1,93 @@
+﻿@model JiraClone_EF6.Web.ViewModels.Boards.BoardViewViewModel
+@{
+    ViewBag.Title = "Tablero";
+}
+
+@* Razor codifica los valores para mostrarlos como texto seguro. *@
+
+<div class="container-fluid py-4">
+    <p>
+        @Html.ActionLink("Volver al detalle del tablero", "Details", "Boards",
+                 new { projectId = Model.ProjectId, id = Model.BoardId }, null)
+    </p>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            @Model.Name
+            <span class="badge bg-primary fs-6">@Model.BoardTypeLabel</span>
+        </h1>
+
+        <div>
+            @Html.ActionLink("Ver tareas del proyecto", "Index", "Issues",
+                     new { projectId = Model.ProjectId },
+                     new { @class = "btn btn-outline-secondary" })
+
+            @Html.ActionLink("Configurar columnas", "Index", "BoardColumns",
+                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                     new { @class = "btn btn-outline-primary" })
+        </div>
+    </div>
+
+    @if (Model.HasMoreCards)
+    {
+        <div class="alert alert-warning">
+            Hay más tarjetas de las que se muestran en esta pantalla.
+        </div>
+    }
+
+    @if (Model.Columns.Count == 0)
+    {
+        <div class="alert alert-info">
+            Este tablero todavía no tiene columnas. Configúrelas para ver
+            las tarjetas.
+        </div>
+    }
+    else
+    {
+        @* Columnas lado a lado; si no caben, la fila se desplaza. *@
+        <div class="d-flex gap-3 overflow-auto pb-3 align-items-start">
+            @foreach (var column in Model.Columns)
+            {
+                <div class="card" style="min-width: 18rem; max-width: 18rem;">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong>@column.Name</strong>
+
+                        @if (column.WipLimit.HasValue)
+                        {
+                            <span class="badge @(column.IsOverWipLimit ? "bg-danger" : "bg-secondary")">
+                                @column.CardCount / @column.WipLimit.Value
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">@column.CardCount</span>
+                        }
+                    </div>
+
+                    <div class="card-body">
+                        @if (column.Cards.Count == 0)
+                        {
+                            <p class="text-muted mb-0">Sin tarjetas.</p>
+                        }
+                        else
+                        {
+                            foreach (var card in column.Cards)
+                            {
+                                <div class="card mb-2">
+                                    <div class="card-body p-2">
+                                        <div class="small">
+                                            @Html.ActionLink(card.IssueKey, "Details", "Issues",
+                                                     new { id = card.IssueId, projectId = Model.ProjectId }, null)
+                                        </div>
+                                        <div>@card.Title</div>
+                                        <span class="badge bg-secondary">@card.PriorityName</span>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,77 @@
+﻿@model JiraClone_EF6.Web.ViewModels.Boards.BoardIndexViewModel
+@{
+    ViewBag.Title = "Tableros";
+}
+
+<div class="container py-4">
+    <p>
+        @Html.ActionLink("Volver al proyecto", "Details", "Projects",
+        new { id = Model.ProjectId }, null)
+    </p>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Tableros del proyecto @Model.ProjectId</h1>
+
+        @* El botón solo se muestra a quien puede administrar. *@
+        @if (Model.CanCreate)
+        {
+        @Html.ActionLink("Crear tablero", "Create",
+        new { projectId = Model.ProjectId },
+        new { @class = "btn btn-primary" })
+        }
+    </div>
+
+    @if (Model.Boards.Count == 0)
+    {
+    <div class="alert alert-info">
+        No hay tableros para mostrar en esta página.
+    </div>
+    }
+    else
+    {
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var board in Model.Boards)
+                {
+                <tr>
+                    <td>@board.Name</td>
+                    <td>@board.BoardTypeLabel</td>
+                    <td>
+                        @Html.ActionLink("Ver detalle", "Details",
+                        new { projectId = board.ProjectId, id = board.BoardId },
+                        new { @class = "btn btn-outline-primary btn-sm" })
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+
+    @* La paginación evita cargar todos los tableros en una solicitud. *@
+    <div class="d-flex gap-3 align-items-center">
+        @if (Model.Page > 1)
+        {
+        @Html.ActionLink("Anterior", "Index",
+        new { projectId = Model.ProjectId, page = Model.Page - 1 },
+        new { @class = "btn btn-outline-secondary" })
+        }
+
+        <span>Página @Model.Page</span>
+
+        @if (Model.HasNextPage)
+        {
+        @Html.ActionLink("Siguiente", "Index",
+        new { projectId = Model.ProjectId, page = Model.Page + 1 },
+        new { @class = "btn btn-outline-secondary" })
+        }
+    </div>
+</div>

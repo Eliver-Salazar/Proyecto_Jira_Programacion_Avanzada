@@ -48,12 +48,38 @@ namespace JiraClone_EF6.Web
                 .As<IProjectService>()
                 .InstancePerRequest();
 
-            // Repositorio del módulo de comentarios.
+            // Repositorio y servicio de tableros.
+            builder.RegisterType<BoardRepository>()
+                .As<IBoardRepository>()
+                .InstancePerRequest();
+
+            builder.RegisterType<BoardService>()
+                .As<IBoardService>()
+                .InstancePerRequest();
+
+            // Configuración de columnas y estados.
+            builder.RegisterType<BoardColumnRepository>()
+                .As<IBoardColumnRepository>()
+                .InstancePerRequest();
+
+            builder.RegisterType<BoardColumnService>()
+                .As<IBoardColumnService>()
+                .InstancePerRequest();
+
+            // Lectura de tarjetas y visualización del tablero.
+            builder.RegisterType<BoardCardRepository>()
+                .As<IBoardCardRepository>()
+                .InstancePerRequest();
+
+            builder.RegisterType<BoardViewService>()
+                .As<IBoardViewService>()
+                .InstancePerRequest();
+
+            // Repositorio y servicio de comentarios.
             builder.RegisterType<IssueCommentRepository>()
                 .As<IIssueCommentRepository>()
                 .InstancePerRequest();
 
-            // Servicio del módulo de comentarios.
             builder.RegisterType<IssueCommentService>()
                 .As<IIssueCommentService>()
                 .InstancePerRequest();
