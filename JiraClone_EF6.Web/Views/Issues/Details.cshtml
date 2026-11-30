@@ -4,7 +4,7 @@
     ViewBag.Title = Model.IssueKey;
 }
 
-@* Razor codifica todo el texto del usuario; no se usa Html.Raw. *@
+@* Razor codifica el texto ingresado por el usuario. *@
 
 <div class="container py-4">
     @if (TempData["Success"] != null)
@@ -29,6 +29,11 @@
 
             <h1 class="mt-3">@Model.Title</h1>
             <p class="text-muted">@Model.ProjectKey · @Model.ProjectName</p>
+
+            @* Abre los comentarios de esta tarea dentro de su proyecto. *@
+            @Html.ActionLink("Ver comentarios", "Index", "IssueComments",
+                     new { projectId = Model.ProjectId, issueId = Model.IssueId },
+                     new { @class = "btn btn-outline-primary mb-3" })
 
             @if (!string.IsNullOrEmpty(Model.Description))
             {
@@ -74,7 +79,8 @@
         </div>
     </div>
 
-    @* Solo ADMIN/MEMBER ven el formulario; el servicio lo valida igual. *@
+    @* El formulario se muestra a quienes tienen permiso de escritura.
+        El servicio vuelve a comprobar el permiso al procesar el cambio. *@
     @if (Model.CanWrite)
     {
         <div class="card mt-4">
@@ -84,8 +90,8 @@
                 @if (Model.Transitions.Any())
                 {
                     using (Html.BeginForm("ChangeStatus", "Issues",
-                               new { projectId = Model.ProjectId, id = Model.IssueId },
-                               FormMethod.Post))
+                        new { projectId = Model.ProjectId, id = Model.IssueId },
+                        FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
 

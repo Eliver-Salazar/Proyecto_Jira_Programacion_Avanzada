@@ -4,8 +4,6 @@
     ViewBag.Title = "Detalle del proyecto";
 }
 
-@* Razor codifica los valores para mostrarlos como texto seguro. *@
-
 @* Mensaje de confirmación después de crear el proyecto. *@
 @if (TempData["Success"] != null)
 {
@@ -24,10 +22,17 @@
             <span class="badge bg-primary">@Model.ProjectKey</span>
 
             <h1 class="mt-3">@Model.Name</h1>
-            @Html.ActionLink("Ver tareas", "Index", "Issues",
-                new { projectId = Model.ProjectId },
-                new { @class = "btn btn-primary mt-2" })
 
+            @* Ambos enlaces usan el identificador del proyecto actual. *@
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                @Html.ActionLink("Ver tareas", "Index", "Issues",
+                         new { projectId = Model.ProjectId },
+                         new { @class = "btn btn-primary" })
+
+                @Html.ActionLink("Ver tableros", "Index", "Boards",
+                         new { projectId = Model.ProjectId },
+                         new { @class = "btn btn-outline-primary" })
+            </div>
 
             <dl class="row mt-4">
                 <dt class="col-sm-3">Identificador</dt>
