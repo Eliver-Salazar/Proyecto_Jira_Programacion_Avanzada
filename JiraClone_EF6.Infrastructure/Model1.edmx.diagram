@@ -4,7 +4,7 @@
   <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
     <!-- Diagram content (shape and connector positions) -->
     <edmx:Diagrams>
-      <Diagram DiagramId="c0b941b2e3a64f8cb7f3e849c644bd85" Name="Diagram1" ZoomLevel="52">
+      <Diagram DiagramId="c0b941b2e3a64f8cb7f3e849c644bd85" Name="Diagram1" ZoomLevel="44">
         <EntityTypeShape EntityType="JiraCloneDBModel.BoardColumns" Width="1.5" PointX="5.25" PointY="18" IsExpanded="true" />
         <EntityTypeShape EntityType="JiraCloneDBModel.BoardColumnStatuses" Width="1.5" PointX="3" PointY="35.625" IsExpanded="true" />
         <EntityTypeShape EntityType="JiraCloneDBModel.Boards" Width="1.5" PointX="3" PointY="17.75" IsExpanded="true" />
