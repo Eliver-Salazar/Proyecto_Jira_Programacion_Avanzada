@@ -2,6 +2,10 @@
 
 @{
     ViewBag.Title = "Comentarios de la tarea";
+
+    var userNames = ViewBag.UserNames
+        as System.Collections.Generic.Dictionary<string, string>
+        ?? new System.Collections.Generic.Dictionary<string, string>();
 }
 
 <div class="container py-4">

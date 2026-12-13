@@ -1,0 +1,13 @@
+﻿@model List<JiraClone_EF6.Domain.Models.CollaborationItem>
+@{ ViewBag.Title="Mis notificaciones"; int page=ViewBag.Page; }
+<h2>Mis notificaciones</h2>
+@foreach(var item in Model){
+<p>@item.Date.ToString("yyyy-MM-dd HH:mm") — @item.Text — @(item.Selected ? "Leída" : "Nueva")</p>
+if(!item.Selected){using(Html.BeginForm("MarkRead","Collaboration",FormMethod.Post)){
+@Html.AntiForgeryToken()
+@Html.Hidden("id",item.Id)
+<button class="btn btn-default">Marcar como leída</button>
+}}}
+@if(Model.Count==0){<p>No hay notificaciones en esta página.</p>}
+@if(page>1){@Html.ActionLink("Anterior","Notifications",new {page=page-1})}
+@if(Model.Count==20){@Html.ActionLink("Siguiente","Notifications",new {page=page+1})}

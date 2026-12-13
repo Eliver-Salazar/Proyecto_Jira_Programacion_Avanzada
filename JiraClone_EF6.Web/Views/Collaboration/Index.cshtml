@@ -1,0 +1,235 @@
+﻿@model JiraClone_EF6.Domain.Models.CollaborationData
+
+@{
+    ViewBag.Title = "Colaboración y seguimiento";
+    int p = ViewBag.ProjectId;
+    long i = ViewBag.IssueId;
+    int page = ViewBag.Page;
+    string actor = ViewBag.Actor;
+
+    var userNames = ViewBag.UserNames
+        as System.Collections.Generic.Dictionary<string, string>
+        ?? new System.Collections.Generic.Dictionary<string, string>();
+}
+
+<h2>Colaboración y seguimiento</h2>
+
+<p>
+    @Html.ActionLink("Comentarios", "Index", "IssueComments", new { projectId = p, issueId = i }, null)
+    |
+    @Html.ActionLink("Mis notificaciones", "Notifications")
+</p>
+
+@if (TempData["CollaborationError"] != null)
+{
+    <div class="alert alert-warning">
+        @TempData["CollaborationError"]
+    </div>
+}
+
+<h3>Editar o eliminar comentarios</h3>
+
+@foreach (var c in Model.Comments)
+{
+    <div class="mb-3">
+        <p>
+            <strong>
+                @(c.UserId != null && userNames.ContainsKey(c.UserId)
+                    ? userNames[c.UserId] : "Usuario no disponible")
+            </strong>
+            — @c.Date.ToString("yyyy-MM-dd HH:mm")
+        </p>
+
+        <p>@c.Text</p>
+
+        @if (Model.CanWrite && (Model.CanManage || c.UserId == actor))
+        {
+            using (Html.BeginForm("Comment", "Collaboration", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("projectId", p)
+                @Html.Hidden("issueId", i)
+                @Html.Hidden("id", c.Id)
+                @Html.Hidden("version", c.Version)
+
+                <textarea name="content" maxlength="10000" class="form-control">@c.Text</textarea>
+
+                <button class="btn btn-primary mt-2" type="submit">
+                    Guardar
+                </button>
+
+                <button class="btn btn-danger mt-2" type="submit" name="remove" value="true">
+                    Eliminar
+                </button>
+            }
+        }
+    </div>
+}
+
+<hr />
+
+<h3>Etiquetas</h3>
+
+@if (Model.CanManage)
+{
+    using (Html.BeginForm("Label", "Collaboration", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.Hidden("projectId", p)
+        @Html.Hidden("issueId", i)
+
+        <input name="name" maxlength="100" required class="form-control" placeholder="Nombre de etiqueta" />
+
+        <button class="btn btn-primary mt-2">
+            Crear etiqueta
+        </button>
+    }
+}
+
+@foreach (var label in Model.Labels)
+{
+    <div class="mt-3 mb-3">
+        <p>
+            <strong>@label.Text</strong>
+
+            <span class="badge @(label.Selected ? "bg-success" : "bg-secondary")">
+                @(label.Selected ? "Asignada" : "Sin asignar")
+            </span>
+        </p>
+
+        @if (Model.CanWrite)
+        {
+            using (Html.BeginForm("Assign", "Collaboration", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("projectId", p)
+                @Html.Hidden("issueId", i)
+                @Html.Hidden("id", label.Id)
+                @Html.Hidden("remove", label.Selected ? "true" : "false")
+
+                <button class="btn @(label.Selected ? "btn-danger" : "btn-primary") btn-sm">
+                    @(label.Selected ? "Quitar" : "Asignar")
+                </button>
+            }
+        }
+    </div>
+}
+
+<hr />
+
+<h3>Seguidores</h3>
+
+@if (Model.CanWrite)
+{
+    using (Html.BeginForm("Follow", "Collaboration", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.Hidden("projectId", p)
+        @Html.Hidden("issueId", i)
+        @Html.Hidden("remove", Model.Following ? "true" : "false")
+
+        <button class="btn btn-primary">
+            @(Model.Following ? "Dejar de seguir" : "Seguir tarea")
+        </button>
+    }
+}
+
+@if (Model.Watchers.Count == 0)
+{
+    <p class="text-muted mt-2">
+        No hay seguidores en esta página.
+    </p>
+}
+
+@foreach (var watcher in Model.Watchers)
+{
+    <p class="mt-2">
+        @(watcher.UserId != null && userNames.ContainsKey(watcher.UserId)
+            ? userNames[watcher.UserId] : "Usuario no disponible")
+    </p>
+}
+
+<hr />
+
+<h3>Horas trabajadas</h3>
+
+@if (Model.CanWrite)
+{
+    using (Html.BeginForm("Log", "Collaboration", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.Hidden("projectId", p)
+        @Html.Hidden("issueId", i)
+
+        <div class="mb-2">
+            <label>Minutos</label>
+            <input type="number" name="minutes" min="1" max="1440" required class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label>Fecha</label>
+            <input type="date" name="date" required value="@DateTime.UtcNow.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label>Descripción</label>
+            <textarea name="content" maxlength="2000" class="form-control"></textarea>
+        </div>
+
+        <button class="btn btn-primary">
+            Registrar tiempo
+        </button>
+    }
+}
+
+@foreach (var log in Model.WorkLogs)
+{
+    <div class="mt-3">
+        <strong>
+            @(log.UserId != null && userNames.ContainsKey(log.UserId)
+                ? userNames[log.UserId] : "Usuario no disponible")
+        </strong>
+
+        <p>
+            @log.Date.ToString("yyyy-MM-dd") —
+            @log.Minutes minutos — @log.Text
+        </p>
+    </div>
+}
+
+<hr />
+
+<h3>Archivos adjuntos</h3>
+@if (!Model.AllowsAttachments)
+{
+    <p class="text-muted">Los adjuntos están deshabilitados para este proyecto.</p>
+}
+else
+{
+    if (Model.Attachments.Count == 0)
+    {
+        <p>No hay archivos adjuntos en esta página.</p>
+    }
+    foreach (var file in Model.Attachments)
+    {
+        <div class="card mb-2">
+            <div class="card-body">
+                <strong>@file.FileName</strong>
+                <p>@file.SizeBytes bytes — @file.Date.ToString("yyyy-MM-dd HH:mm") UTC</p>
+                <p>Usuario: @(file.UserId != null && userNames.ContainsKey(file.UserId)
+                    ? userNames[file.UserId] : "Usuario no disponible")</p>
+            </div>
+        </div>
+    }
+}
+<p class="text-muted">La carga y descarga están pendientes del acuerdo de almacenamiento seguro del equipo.</p>
+
+@if (page > 1)
+{
+    @Html.ActionLink("Anterior", "Index", new { projectId = p, issueId = i, page = page - 1 })
+}
+
+@if (Model.Comments.Count == 20 || Model.Labels.Count == 20 || Model.Watchers.Count == 20 || Model.WorkLogs.Count == 20 || Model.Attachments.Count == 20)
+{
+    @Html.ActionLink("Siguiente", "Index", new { projectId = p, issueId = i, page = page + 1 })
+}

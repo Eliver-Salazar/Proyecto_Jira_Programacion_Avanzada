@@ -48,7 +48,7 @@ namespace JiraClone_EF6.Application.Services
         public async Task<long> AddAsync(int projectId, long issueId, string content, string userId)
         {
             ValidateIds(projectId, issueId, userId);
-            if (string.IsNullOrWhiteSpace(content))
+            if (string.IsNullOrWhiteSpace(content) || content.Length > 10000)
                 throw new ArgumentException("Escriba un comentario.", nameof(content));
             if (!await _access.CanWriteAsync(projectId, userId))
                 throw new UnauthorizedAccessException("No tiene permiso para comentar.");
