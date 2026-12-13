@@ -148,6 +148,8 @@ namespace JiraClone_EF6.Infrastructure.Repositories
             {
                 try
                 {
+                    await AddDefaultWorkflowAsync(project, now);
+
                     // Guarda el grafo completo dentro de la misma transacción.
                     _context.Projects.Add(project);
                     await _context.SaveChangesAsync();
@@ -169,6 +171,56 @@ namespace JiraClone_EF6.Infrastructure.Repositories
                     throw;
                 }
             }
+        }
+
+        private async Task AddDefaultWorkflowAsync(Projects project, DateTime now)
+        {
+            // Resolver los identificadores en la base de datos de cada instalación.
+            var statuses = await _context.WorkflowStatuses
+                .AsNoTracking()
+                .Where(s => s.IsActive)
+                .Select(s => new { s.WorkflowStatusId, s.Name, s.StatusCategory })
+                .ToListAsync();
+
+            var pending = statuses.SingleOrDefault(s =>
+                s.Name == "Pendiente" && s.StatusCategory == "TODO");
+            var progress = statuses.SingleOrDefault(s =>
+                s.Name == "En progreso" && s.StatusCategory == "IN_PROGRESS");
+            var review = statuses.SingleOrDefault(s =>
+                s.Name == "En revision" && s.StatusCategory == "IN_PROGRESS");
+            var done = statuses.SingleOrDefault(s =>
+                s.Name == "Finalizada" && s.StatusCategory == "DONE");
+
+            if (pending == null || progress == null || review == null || done == null)
+            {
+                throw new InvalidOperationException(
+                    "Faltan estados activos del flujo inicial. Revise WorkflowStatuses y el catálogo del script 03.");
+            }
+
+            int todoId = pending.WorkflowStatusId;
+            int progressId = progress.WorkflowStatusId;
+            int reviewId = review.WorkflowStatusId;
+            int doneId = done.WorkflowStatusId;
+
+            AddTransition(project, todoId, progressId, "Iniciar tarea", now);
+            AddTransition(project, progressId, todoId, "Devolver a pendiente", now);
+            AddTransition(project, progressId, reviewId, "Enviar a revisión", now);
+            AddTransition(project, reviewId, progressId, "Solicitar correcciones", now);
+            AddTransition(project, reviewId, doneId, "Aprobar y finalizar", now);
+            AddTransition(project, doneId, progressId, "Reabrir tarea", now);
+        }
+
+        private static void AddTransition(
+            Projects project, int fromId, int toId, string name, DateTime now)
+        {
+            project.WorkflowTransitions.Add(new WorkflowTransitions
+            {
+                FromStatusId = fromId,
+                ToStatusId = toId,
+                Name = name,
+                IsActive = true,
+                CreatedAt = now
+            });
         }
 
         private static bool IsDuplicateProjectKey(Exception exception)
