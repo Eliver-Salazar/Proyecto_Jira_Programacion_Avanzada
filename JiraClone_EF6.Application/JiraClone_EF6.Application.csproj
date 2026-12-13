@@ -75,6 +75,7 @@
     <Compile Include="Services\ProjectAccessService.cs" />
     <Compile Include="Services\ProjectService.cs" />
 	<Compile Include="Services\IssueCommentService.cs" />
+    <Compile Include="Services\CollaborationService.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\JiraClone_EF6.Domain\JiraClone_EF6.Domain.csproj">

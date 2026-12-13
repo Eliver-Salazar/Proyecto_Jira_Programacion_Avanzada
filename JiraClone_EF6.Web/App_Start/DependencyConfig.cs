@@ -104,6 +104,10 @@ namespace JiraClone_EF6.Web
                 .As<IIssueWorkflowService>()
                 .InstancePerRequest();
 
+            // Colaboración y seguimiento (Raquel).
+            builder.RegisterType<CollaborationRepository>().As<ICollaborationRepository>().InstancePerRequest();
+            builder.RegisterType<CollaborationService>().AsSelf().InstancePerRequest();
+
             // Identity continúa administrado mediante OWIN.
             var container = builder.Build();
 
