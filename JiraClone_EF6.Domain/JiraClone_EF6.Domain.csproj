@@ -71,6 +71,7 @@
     <Compile Include="Models\CreateBoardData.cs" />
     <Compile Include="Models\CreateProjectRequest.cs" />
     <Compile Include="Models\ProjectSummary.cs" />
+    <Compile Include="Models\UpdateIssueData.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Interfaces\IIssueCommentRepository.cs" />
     <Compile Include="Interfaces\ICollaborationRepository.cs" />
