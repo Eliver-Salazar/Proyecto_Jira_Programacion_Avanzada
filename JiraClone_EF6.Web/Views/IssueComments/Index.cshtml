@@ -3,11 +3,65 @@
 @{
     ViewBag.Title = "Comentarios de la tarea";
 
+    string actor = ViewBag.Actor;
+    bool canManage = ViewBag.CanManage == true;
     var userNames = ViewBag.UserNames
         as System.Collections.Generic.Dictionary<string, string>
         ?? new System.Collections.Generic.Dictionary<string, string>();
 }
 
+<style>
+    .jc-confirm {
+        width: min(28rem, 92vw);
+        padding: 1.5rem;
+        border: 0;
+        border-radius: 16px;
+        color: #172b4d;
+        box-shadow: 0 20px 64px #091e4240;
+    }
+
+        .jc-confirm::backdrop {
+            background: rgba(9,30,66,.53);
+        }
+
+        .jc-confirm blockquote {
+            max-height: 7rem;
+            overflow: auto;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            padding: .8rem;
+            background: #f4f6fa;
+            border-left: 3px solid #b6c2d4;
+            font-size: .94rem;
+        }
+
+        .jc-confirm .btn {
+            min-height: 42px;
+        }
+
+            .jc-confirm .btn:focus-visible {
+                outline: 3px solid #0c66e4;
+                outline-offset: 3px;
+            }
+
+    .jc-actions details[open] {
+        flex-basis: 100%;
+    }
+
+        .jc-actions details[open] ~ button {
+            display: none;
+        }
+
+    .jc-actions textarea {
+        max-width: none;
+    }
+
+    @@media (max-width:480px) {
+        .jc-confirm .btn {
+            width: 100%;
+        }
+    }
+</style>
 <div class="container py-4">
     <header class="mb-4">
         @Html.ActionLink(
@@ -19,6 +73,11 @@
 
         <h1 class="h3 mb-0">Comentarios de la tarea</h1>
     </header>
+
+    @if (TempData["CommentSuccess"] != null)
+    {
+        <div class="alert alert-success" role="status">@TempData["CommentSuccess"]</div>
+    }
 
     @if (TempData["CommentError"] != null)
     {
@@ -59,7 +118,7 @@
     @if (Model.Comments.Count == 0)
     {
         <p class="border rounded bg-light p-3 text-muted">
-            Esta página todavía no tiene comentarios.
+            Esta p&aacute;gina todav&iacute;a no tiene comentarios.
         </p>
     }
 
@@ -68,7 +127,7 @@
         <article class="card mb-3">
             <div class="card-body">
                 <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
-                    <strong class="text-break">Usuario: @comment.AuthorUserId</strong>
+                    <strong class="text-break">@(comment.AuthorUserId != null && userNames.ContainsKey(comment.AuthorUserId) ? userNames[comment.AuthorUserId] : "Usuario no disponible")</strong>
                     <time class="small text-muted"
                           datetime="@comment.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ssZ")">
                         @comment.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC
@@ -79,13 +138,57 @@
                     }
                 </div>
                 <p class="mb-0 text-break" style="white-space: pre-wrap">@comment.Content</p>
+                @if (Model.CanWrite && (canManage || actor == comment.AuthorUserId))
+                {
+                    <div class="jc-actions mt-3 d-flex flex-wrap gap-2 align-items-start">
+                        <details>
+                            <summary class="btn btn-outline-primary btn-sm">Editar</summary>
+                            @using (Html.BeginForm("Change", "IssueComments", FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                                <input type="hidden" name="issueId" value="@Model.IssueId" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <input type="hidden" name="commentId" value="@comment.IssueCommentId" />
+                                <input type="hidden" name="version" value="@Convert.ToBase64String(comment.RowVersion)" />
+                                <textarea name="content" aria-label="Editar comentario" class="form-control mt-2 mw-100" rows="4" maxlength="10000" required>@comment.Content</textarea>
+                                <button type="submit" class="btn btn-primary btn-sm mt-2">Guardar cambios</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-edit-cancel>Cancelar</button>
+                            }
+                        </details>
+                        <button type="button" class="btn btn-outline-danger btn-sm" aria-haspopup="dialog"
+                                data-delete-open aria-controls="delete-@comment.IssueCommentId">
+                            Eliminar
+                        </button>
+                        <dialog class="jc-confirm" id="delete-@comment.IssueCommentId"
+                                aria-labelledby="heading-@comment.IssueCommentId" aria-describedby="note-@comment.IssueCommentId">
+                            <h2 class="h5 fw-bold mb-2" id="heading-@comment.IssueCommentId">&iquest;Eliminar este comentario?</h2>
+                            <p class="text-muted" id="note-@comment.IssueCommentId">El comentario dejar&aacute; de aparecer en la tarea para todo el equipo.</p>
+                            <blockquote>@comment.Content</blockquote>
+                            @using (Html.BeginForm("Change", "IssueComments", FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                                <input type="hidden" name="issueId" value="@Model.IssueId" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <input type="hidden" name="commentId" value="@comment.IssueCommentId" />
+                                <input type="hidden" name="version" value="@Convert.ToBase64String(comment.RowVersion)" />
+                                <input type="hidden" name="remove" value="true" />
+                                <div class="d-flex flex-wrap gap-2 justify-content-end mt-4">
+                                    <button type="button" autofocus class="btn btn-outline-secondary" data-delete-cancel>Cancelar</button>
+                                    <button type="submit" class="btn btn-danger">Eliminar comentario</button>
+                                </div>
+                            }
+                        </dialog>
+                    </div>
+                }
             </div>
         </article>
     }
 
     @if (Model.Page > 1 || Model.HasNextPage)
     {
-        <nav class="d-flex flex-wrap gap-2 mt-4" aria-label="Páginas de comentarios">
+        <nav class="d-flex flex-wrap gap-2 mt-4" aria-label="P&aacute;ginas de comentarios">
             @if (Model.Page > 1)
             {
                 @Html.ActionLink(
@@ -106,3 +209,24 @@
         </nav>
     }
 </div>
+@section scripts {
+    <script>
+document.querySelectorAll(".jc-actions").forEach(function (group) {
+    const dialog = group.querySelector("dialog");
+    const trigger = group.querySelector("[data-delete-open]");
+    trigger.addEventListener("click", function () {
+        dialog.showModal();
+        dialog.querySelector("[data-delete-cancel]").focus();
+    });
+    dialog.querySelector("[data-delete-cancel]").addEventListener("click", function () {
+        dialog.close();
+    });
+    dialog.addEventListener("close", function () { trigger.focus(); });
+    group.querySelector("[data-edit-cancel]").addEventListener("click", function () {
+        this.form.reset();
+        group.querySelector("details").open = false;
+        group.querySelector("summary").focus();
+    });
+});
+    </script>
+}

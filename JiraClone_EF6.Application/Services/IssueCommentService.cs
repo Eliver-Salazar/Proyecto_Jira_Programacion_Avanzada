@@ -38,6 +38,7 @@ namespace JiraClone_EF6.Application.Services
                     AuthorUserId = c.AuthorUserId,
                     Content = c.Content,
                     CreatedAt = c.CreatedAt,
+                    RowVersion = c.RowVersion,
                     IsEdited = c.IsEdited
                 }).ToList(),
                 Page = page,
