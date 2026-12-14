@@ -255,6 +255,165 @@ namespace JiraClone_EF6.Web.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public async Task<ActionResult> Edit(int? projectId, long? id)
+        {
+            if (projectId.GetValueOrDefault() <= 0 || id.GetValueOrDefault() <= 0)
+                return HttpNotFound();
+
+            return await RenderEditAsync(projectId.Value, id.Value, User.Identity.GetUserId(), null);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Edit(
+            [Bind(Include = "ProjectId,IssueId,Title,Description,IssueTypeId,IssuePriorityId,AssigneeUserId,DueDate,RowVersionBase64")]
+            IssueEditViewModel model)
+        {
+            if (model == null || model.ProjectId <= 0 || model.IssueId <= 0)
+                return HttpNotFound();
+
+            var userId = User.Identity.GetUserId();
+            var project = await _projectService.GetByIdAsync(model.ProjectId, userId);
+            if (project == null)
+                return HttpNotFound();
+
+            byte[] version = null;
+            if (model.RowVersionBase64 != null && model.RowVersionBase64.Length == 12)
+            {
+                try
+                {
+                    version = Convert.FromBase64String(model.RowVersionBase64);
+                }
+                catch (FormatException)
+                {
+                    // Un valor inválido se trata igual que una versión ausente.
+                }
+            }
+
+            if (version == null || version.Length != 8)
+                ModelState.AddModelError("", "La versión es inválida. Volvé a abrir la tarea.");
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    var updated = await _issueService.UpdateAsync(new UpdateIssueRequest
+                    {
+                        ProjectId = model.ProjectId,
+                        IssueId = model.IssueId,
+                        Title = model.Title,
+                        Description = model.Description,
+                        IssueTypeId = model.IssueTypeId.Value,
+                        IssuePriorityId = model.IssuePriorityId.Value,
+                        AssigneeUserId = model.AssigneeUserId,
+                        DueDate = model.DueDate,
+                        RowVersion = version
+                    }, userId);
+
+                    if (updated)
+                    {
+                        TempData["Success"] = "Tarea actualizada correctamente.";
+                        return RedirectToAction("Details", new
+                        {
+                            projectId = model.ProjectId,
+                            id = model.IssueId
+                        });
+                    }
+
+                    ModelState.AddModelError("", "La tarea cambió mientras la editabas. "
+                        + "Copiá tus cambios y volvé a abrir la tarea para revisar la versión actual.");
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return new HttpStatusCodeResult(HttpStatusCode.Forbidden);
+                }
+                catch (IssueNotFoundException)
+                {
+                    return HttpNotFound();
+                }
+                catch (IssueRuleException exception)
+                {
+                    ModelState.AddModelError("", exception.Message);
+                }
+            }
+
+            return await RenderEditAsync(model.ProjectId, model.IssueId, userId, model);
+        }
+
+        private async Task<ActionResult> RenderEditAsync(
+            int projectId, long issueId, string userId, IssueEditViewModel model)
+        {
+            try
+            {
+                var project = await _projectService.GetByIdAsync(projectId, userId);
+                if (project == null)
+                    return HttpNotFound();
+
+                // El servicio exige CanWriteAsync incluso al volver a mostrar un POST inválido.
+                var issue = await _issueService.GetForEditAsync(projectId, issueId, userId);
+                if (issue == null)
+                    return HttpNotFound();
+
+                // Solo el GET inicial carga la versión actual. Tras un conflicto
+                // conservamos los valores enviados y la versión original.
+                if (model == null)
+                {
+                    model = new IssueEditViewModel
+                    {
+                        ProjectId = projectId,
+                        IssueId = issueId,
+                        Title = issue.Title,
+                        Description = issue.Description,
+                        IssueTypeId = issue.IssueTypeId,
+                        IssuePriorityId = issue.IssuePriorityId,
+                        AssigneeUserId = issue.AssigneeUserId,
+                        DueDate = issue.DueDate,
+                        RowVersionBase64 = Convert.ToBase64String(issue.RowVersion)
+                    };
+                }
+
+                var summary = await _issueService.GetSummaryAsync(projectId, issueId, userId);
+                if (summary == null)
+                    return HttpNotFound();
+
+                // CanWrite de estas opciones incluye AllowIssueCreation.
+                // Para editar solo reutilizamos los catálogos.
+                var options = await _issueReadService.GetFormOptionsAsync(projectId, userId);
+                model.ProjectKey = project.ProjectKey;
+                model.ProjectName = project.Name;
+                model.IssueKey = summary.IssueKey;
+                model.IssueTypes = options.IssueTypes.Select(t => new SelectListItem
+                {
+                    Value = t.Id.ToString(),
+                    Text = t.Name,
+                    Selected = model.IssueTypeId == t.Id
+                }).ToList();
+                model.Priorities = options.Priorities.Select(p => new SelectListItem
+                {
+                    Value = p.Id.ToString(),
+                    Text = p.Name,
+                    Selected = model.IssuePriorityId == p.Id
+                }).ToList();
+                model.Members = options.Members.Select(m => new SelectListItem
+                {
+                    Value = m.UserId,
+                    Text = m.UserName,
+                    Selected = model.AssigneeUserId == m.UserId
+                }).ToList();
+
+                return View("Edit", model);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.Forbidden);
+            }
+            catch (IssueNotFoundException)
+            {
+                return HttpNotFound();
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> ChangeStatus(

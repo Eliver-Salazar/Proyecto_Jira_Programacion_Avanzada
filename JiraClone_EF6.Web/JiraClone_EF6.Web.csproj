@@ -234,6 +234,7 @@
     <Compile Include="ViewModels\Boards\BoardStatusViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardViewColumnViewModel.cs" />
     <Compile Include="ViewModels\Boards\BoardViewViewModel.cs" />
+    <Compile Include="ViewModels\Issues\IssueEditViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectCreateViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectDetailsViewModel.cs" />
     <Compile Include="ViewModels\Projects\ProjectIndexViewModel.cs" />
@@ -333,6 +334,7 @@
     <Content Include="Views\BoardColumns\Edit.cshtml" />
     <Content Include="Views\ProjectMembers\Index.cshtml" />
     <Content Include="Views\Shared\HttpStatus.cshtml" />
+    <Content Include="Views\Issues\Edit.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
