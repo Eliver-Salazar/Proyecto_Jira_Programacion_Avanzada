@@ -330,6 +330,7 @@
     <Content Include="Views\Issues\Details.cshtml" />
     <Content Include="Views\BoardView\Index.cshtml" />
     <Content Include="Views\ProjectMembers\Index.cshtml" />
+    <Content Include="Views\Shared\HttpStatus.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

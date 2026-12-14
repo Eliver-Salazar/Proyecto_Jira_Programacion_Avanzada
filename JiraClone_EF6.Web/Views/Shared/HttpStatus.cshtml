@@ -1,0 +1,49 @@
+﻿@model int
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var forbidden = Model == 403;
+    ViewBag.Title = forbidden ? "Acceso restringido" : "Página no disponible";
+}
+<section class="mx-auto px-2 py-5" style="max-width:650px" aria-labelledby="status-title">
+    <div class="bg-white shadow-sm border p-4 p-md-5" style="border-radius:18px;color:#172b4d">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-3"
+                  style="width:52px;height:52px;background:#eaf2ff;color:#075fc8">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    @if (forbidden)
+                    {
+                        <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+                        <path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"></path>
+                    }
+                    else
+                    {
+                        <circle cx="10" cy="10" r="7"></circle>
+                        <path d="M15 15l6 6M7 10h6"></path>
+                    }
+                </svg>
+            </span>
+            <span class="fw-semibold text-secondary">JiraClone · HTTP @Model</span>
+        </div>
+        <h1 class="h3 fw-bold mb-3" id="status-title">@ViewBag.Title</h1>
+        @if (forbidden)
+        {
+            <p>Tu cuenta no tiene permiso para realizar esta acción. Si necesitás acceso, consultá con quien administra el proyecto.</p>
+        }
+        else
+        {
+            <p>La página que buscás no está disponible. Revisá el enlace o volvé a tus proyectos para encontrar el contenido al que tenés acceso.</p>
+        }
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            @if (Request.IsAuthenticated)
+            {
+                @Html.ActionLink("Ir a mis proyectos", "Index", "Projects", null, new { @class = "btn btn-primary" })
+            }
+            else
+            {
+                @Html.ActionLink("Iniciar sesión", "Login", "Account", null, new { @class = "btn btn-primary" })
+            }
+            @Html.ActionLink("Volver al inicio", "Index", "Home", null, new { @class = "btn btn-outline-secondary" })
+        </div>
+    </div>
+</section>
