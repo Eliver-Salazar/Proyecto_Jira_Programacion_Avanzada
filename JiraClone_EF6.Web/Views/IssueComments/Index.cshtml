@@ -1,4 +1,4 @@
-﻿@model JiraClone_EF6.Web.ViewModels.Comments.IssueCommentsViewModel
+@model JiraClone_EF6.Web.ViewModels.Comments.IssueCommentsViewModel
 
 @{
     ViewBag.Title = "Comentarios de la tarea";
@@ -8,131 +8,101 @@
         ?? new System.Collections.Generic.Dictionary<string, string>();
 }
 
-<div class="container">
-
-    <h2>Comentarios de la tarea #@Model.IssueId</h2>
-
-    <p>
-        @Html.ActionLink("Volver a proyectos", "Index", "Projects")
-    </p>
-
-    <p>
+<div class="container py-4">
+    <header class="mb-4">
         @Html.ActionLink(
-                 "Colaboración y seguimiento",
-                 "Index",
-                 "Collaboration",
-                 new
-                 {
-                     projectId = Model.ProjectId,
-                     issueId = Model.IssueId
-                 },
-                 new { @class = "btn btn-primary" })
-    </p>
+                 "Volver a la tarea",
+                 "Details",
+                 "Issues",
+                 new { id = Model.IssueId, projectId = Model.ProjectId },
+                 new { @class = "btn btn-outline-secondary btn-sm mb-3" })
+
+        <h1 class="h3 mb-0">Comentarios de la tarea</h1>
+    </header>
 
     @if (TempData["CommentError"] != null)
     {
-        <div class="alert alert-warning">
+        <div class="alert alert-warning" role="alert">
             @TempData["CommentError"]
         </div>
     }
 
+    @if (Model.CanWrite)
+    {
+        <section class="card mb-4" aria-labelledby="comment-form-title">
+            <div class="card-body">
+                <h2 class="h5" id="comment-form-title">Agregar comentario</h2>
+
+                @using (Html.BeginForm("Add", "IssueComments", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.ProjectId)
+                    @Html.HiddenFor(m => m.IssueId)
+
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.Content, new { @class = "form-label" })
+                        @Html.TextAreaFor(
+                                 m => m.Content,
+                                 new { @class = "form-control", rows = 4, maxlength = 10000 })
+                        @Html.ValidationMessageFor(
+                                 m => m.Content, "", new { @class = "text-danger" })
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Publicar comentario
+                    </button>
+                }
+            </div>
+        </section>
+    }
+
     @if (Model.Comments.Count == 0)
     {
-        <p>Esta tarea todavía no tiene comentarios en esta página.</p>
+        <p class="border rounded bg-light p-3 text-muted">
+            Esta página todavía no tiene comentarios.
+        </p>
     }
 
     @foreach (var comment in Model.Comments)
     {
-        <div class="card mb-3">
-
-            <div class="card-header">
-
-                <strong>Usuario:</strong>
-
-                @(comment.AuthorUserId != null
-                    && userNames.ContainsKey(comment.AuthorUserId)
-                    ? userNames[comment.AuthorUserId]
-                    : "Usuario no disponible")
-
-                <span class="text-muted">
-                    - @comment.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC
-                </span>
-
-                @if (comment.IsEdited)
-                {
-                    <span class="text-muted">(editado)</span>
-                }
-
+        <article class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+                    <strong class="text-break">Usuario: @comment.AuthorUserId</strong>
+                    <time class="small text-muted"
+                          datetime="@comment.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ssZ")">
+                        @comment.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC
+                    </time>
+                    @if (comment.IsEdited)
+                    {
+                        <span class="badge bg-secondary">Editado</span>
+                    }
+                </div>
+                <p class="mb-0 text-break" style="white-space: pre-wrap">@comment.Content</p>
             </div>
-
-            <div class="card-body" style="white-space:pre-wrap">@comment.Content</div>
-
-        </div>
+        </article>
     }
 
-    <nav aria-label="Páginas de comentarios">
-
-        @if (Model.Page > 1)
-        {
-            @Html.ActionLink(
-                     "Anterior",
-                     "Index",
-                     new
-                     {
-                         projectId = Model.ProjectId,
-                         issueId = Model.IssueId,
-                         page = Model.Page - 1
-                     },
-                     new { @class = "btn btn-secondary" })
-        }
-
-        @if (Model.HasNextPage)
-        {
-            @Html.ActionLink(
-                     "Siguiente",
-                     "Index",
-                     new
-                     {
-                         projectId = Model.ProjectId,
-                         issueId = Model.IssueId,
-                         page = Model.Page + 1
-                     },
-                     new { @class = "btn btn-secondary" })
-        }
-
-    </nav>
-
-    @if (Model.CanWrite)
+    @if (Model.Page > 1 || Model.HasNextPage)
     {
-        <hr />
+        <nav class="d-flex flex-wrap gap-2 mt-4" aria-label="Páginas de comentarios">
+            @if (Model.Page > 1)
+            {
+                @Html.ActionLink(
+                         "Anterior",
+                         "Index",
+                         new { projectId = Model.ProjectId, issueId = Model.IssueId, page = Model.Page - 1 },
+                         new { @class = "btn btn-outline-secondary" })
+            }
 
-        <h3>Agregar comentario</h3>
-
-        using (Html.BeginForm("Add", "IssueComments", FormMethod.Post))
-        {
-            @Html.AntiForgeryToken()
-            @Html.HiddenFor(m => m.ProjectId)
-            @Html.HiddenFor(m => m.IssueId)
-
-            <div class="form-group mb-3">
-
-                @Html.LabelFor(m => m.Content)
-
-                @Html.TextAreaFor(m => m.Content, new
-                {
-                    @class = "form-control",
-                    rows = 4,
-                    maxlength = 10000
-                })
-
-                @Html.ValidationMessageFor(m => m.Content)
-
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-                Publicar comentario
-            </button>
-        }
+            @if (Model.HasNextPage)
+            {
+                @Html.ActionLink(
+                         "Siguiente",
+                         "Index",
+                         new { projectId = Model.ProjectId, issueId = Model.IssueId, page = Model.Page + 1 },
+                         new { @class = "btn btn-outline-secondary" })
+            }
+        </nav>
     }
-
 </div>

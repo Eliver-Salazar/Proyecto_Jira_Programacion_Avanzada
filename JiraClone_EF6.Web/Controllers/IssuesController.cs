@@ -244,7 +244,14 @@ namespace JiraClone_EF6.Web.Controllers
                 }
             }
 
-            await LoadCreateOptionsAsync(model, project, userId);
+            // Al volver a mostrar el formulario, comprobar también el permiso
+            // cuando la validación MVC impidió llamar a CreateAsync.
+            var formOptions = await LoadCreateOptionsAsync(model, project, userId);
+            if (!formOptions.CanWrite)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.Forbidden);
+            }
+
             return View(model);
         }
 
