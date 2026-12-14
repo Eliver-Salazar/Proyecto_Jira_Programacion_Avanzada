@@ -28,6 +28,27 @@ namespace JiraClone_EF6.Application.Interfaces
         Task<int> CreateColumnAsync(
             CreateBoardColumnRequest request, string userId);
 
+        // Requiere CanManageAsync.
+        // Actualiza el nombre y el límite WIP de una columna.
+        Task UpdateColumnAsync(
+            UpdateBoardColumnRequest request, string userId);
+
+        // Requiere CanManageAsync.
+        // Elimina lógicamente una columna del tablero.
+        Task DeleteColumnAsync(
+            int projectId,
+            int boardId,
+            int boardColumnId,
+            string userId);
+
+        // Permite cambiar el orden de una columna.
+        Task MoveColumnAsync(
+            int projectId,
+            int boardId,
+            int boardColumnId,
+            bool moveUp,
+            string userId);
+
         // Requiere CanManageAsync. Un estado solo puede estar en una
         // columna por tablero; si no, lanza BoardColumnConflictException.
         Task AssignStatusAsync(

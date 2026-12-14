@@ -22,11 +22,13 @@ namespace JiraClone_EF6.Application.Services
         private readonly IBoardService _boardService;
         private readonly IBoardColumnService _columnService;
         private readonly IBoardCardRepository _cardRepository;
+        private readonly IProjectAccessService _accessService;
 
         public BoardViewService(
             IBoardService boardService,
             IBoardColumnService columnService,
-            IBoardCardRepository cardRepository)
+            IBoardCardRepository cardRepository,
+            IProjectAccessService accessService)
         {
             _boardService = boardService
                 ?? throw new ArgumentNullException(nameof(boardService));
@@ -34,6 +36,8 @@ namespace JiraClone_EF6.Application.Services
                 ?? throw new ArgumentNullException(nameof(columnService));
             _cardRepository = cardRepository
                 ?? throw new ArgumentNullException(nameof(cardRepository));
+            _accessService = accessService
+                ?? throw new ArgumentNullException(nameof(accessService));
         }
 
         public async Task<BoardViewDto> GetBoardAsync(
@@ -81,19 +85,24 @@ namespace JiraClone_EF6.Application.Services
                 Name = board.Name,
                 BoardType = board.BoardType,
                 Columns = columns,
-                HasMoreCards = cards.Count > MaxCards
+                HasMoreCards = cards.Count > MaxCards,
+
+                // Solo controla qué controles se muestran en pantalla.
+                CanMove = await _accessService.CanWriteAsync(
+                    projectId, userId)
             };
 
             // Una tarjeta cuya columna esté inactiva no se dibuja.
             var activeColumns = new HashSet<int>(
                 columns.Select(column => column.BoardColumnId));
 
-            // Primero las que tienen posición guardada, por posición;
-            // después las demás, por número de tarea.
+            // Primero las tareas sin posición, por número de tarea; después
+            // las que ya se movieron, por posición. Así una tarjeta movida
+            // queda al final de su columna, que es donde se coloca.
             var visible = cards
                 .Take(MaxCards)
                 .Where(item => activeColumns.Contains(item.BoardColumnId))
-                .OrderBy(item => item.Position.HasValue ? 0 : 1)
+                .OrderBy(item => item.Position.HasValue ? 1 : 0)
                 .ThenBy(item => item.Position)
                 .ThenBy(item => item.IssueNumber);
 

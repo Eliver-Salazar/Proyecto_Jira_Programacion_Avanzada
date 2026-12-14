@@ -40,5 +40,25 @@ namespace JiraClone_EF6.Domain.Interfaces
         // Devuelve falso si ese estado no estaba asignado a esa columna.
         Task<bool> RemoveStatusAsync(
             int boardId, int boardColumnId, int workflowStatusId);
+
+        Task<bool> UpdateColumnAsync(
+    int boardId,
+    int boardColumnId,
+    string name,
+    int? wipLimit);
+
+        // Realiza la eliminación lógica de una columna.
+        Task<bool> DeleteColumnAsync(
+            int boardId,
+            int boardColumnId);
+
+        // Permite subir o bajar una columna dentro del tablero.
+        Task<bool> MoveColumnAsync(
+            int boardId,
+            int boardColumnId,
+            bool moveUp);
+
     }
+
+
 }

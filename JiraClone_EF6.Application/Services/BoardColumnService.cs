@@ -129,6 +129,160 @@ namespace JiraClone_EF6.Application.Services
                 });
         }
 
+
+        public async Task UpdateColumnAsync(
+            UpdateBoardColumnRequest request, string userId)
+        {
+            ValidateUser(userId);
+
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            ValidateIds(request.ProjectId, request.BoardId);
+
+            // Verificar permisos y pertenencia del tablero.
+            await EnsureCanManageAsync(request.ProjectId, userId);
+            await EnsureBoardExistsAsync(
+                request.ProjectId, request.BoardId);
+
+            // Validar el identificador de la columna.
+            if (request.BoardColumnId <= 0)
+            {
+                throw new ArgumentException(
+                    "Seleccione una columna válida.");
+            }
+
+            // Validar que la columna exista en el tablero.
+            if (!await _columnRepository.ColumnExistsAsync(
+                request.BoardId, request.BoardColumnId))
+            {
+                throw new ArgumentException(
+                    "La columna no existe en este tablero.");
+            }
+
+            // Validar el nombre.
+            var name = (request.Name ?? "").Trim();
+
+            if (name.Length == 0 || name.Length > MaxNameLength)
+            {
+                throw new ArgumentException(
+                    "El nombre es obligatorio y admite hasta "
+                    + MaxNameLength + " caracteres.");
+            }
+
+            // Validar el límite WIP.
+            if (request.WipLimit.HasValue &&
+                request.WipLimit.Value < 1)
+            {
+                throw new ArgumentException(
+                    "El límite WIP debe ser mayor que cero.");
+            }
+
+            // Actualizar la columna.
+            var updated = await _columnRepository.UpdateColumnAsync(
+                request.BoardId,
+                request.BoardColumnId,
+                name,
+                request.WipLimit);
+
+            if (!updated)
+            {
+                throw new ArgumentException(
+                    "No se pudo actualizar la columna.");
+            }
+        }
+
+
+        public async Task DeleteColumnAsync(
+            int projectId,
+            int boardId,
+            int boardColumnId,
+            string userId)
+        {
+            ValidateUser(userId);
+            ValidateIds(projectId, boardId);
+
+            // Verificar permisos de administración.
+            await EnsureCanManageAsync(projectId, userId);
+
+            // Verificar que el tablero pertenezca al proyecto.
+            await EnsureBoardExistsAsync(projectId, boardId);
+
+            // Validar el identificador de la columna.
+            if (boardColumnId <= 0)
+            {
+                throw new ArgumentException(
+                    "Seleccione una columna válida.");
+            }
+
+            // Verificar que la columna exista y esté activa.
+            if (!await _columnRepository.ColumnExistsAsync(
+                boardId, boardColumnId))
+            {
+                throw new ArgumentException(
+                    "La columna no existe en este tablero.");
+            }
+
+            // Ejecutar la eliminación lógica.
+            var deleted = await _columnRepository.DeleteColumnAsync(
+                boardId, boardColumnId);
+
+            if (!deleted)
+            {
+                throw new ArgumentException(
+                    "No se pudo eliminar la columna.");
+            }
+        }
+
+
+        public async Task MoveColumnAsync(
+            int projectId,
+            int boardId,
+            int boardColumnId,
+            bool moveUp,
+            string userId)
+        {
+            ValidateUser(userId);
+            ValidateIds(projectId, boardId);
+
+            // Verificar permisos de administración.
+            await EnsureCanManageAsync(projectId, userId);
+
+            // Verificar que el tablero pertenezca al proyecto.
+            await EnsureBoardExistsAsync(projectId, boardId);
+
+            // Validar el identificador de la columna.
+            if (boardColumnId <= 0)
+            {
+                throw new ArgumentException(
+                    "Seleccione una columna válida.");
+            }
+
+            // Verificar que la columna exista y esté activa.
+            if (!await _columnRepository.ColumnExistsAsync(
+                boardId, boardColumnId))
+            {
+                throw new ArgumentException(
+                    "La columna no existe en este tablero.");
+            }
+
+            // Ejecutar el movimiento de la columna.
+            var moved = await _columnRepository.MoveColumnAsync(
+                boardId, boardColumnId, moveUp);
+
+            // Controlar movimientos no permitidos.
+            if (!moved)
+            {
+                throw new InvalidOperationException(
+                    "No se puede mover la columna en esa dirección.");
+            }
+        }
+
+
+
+
         public async Task AssignStatusAsync(
             int projectId,
             int boardId,

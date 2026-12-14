@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,24 +13,31 @@ using JiraClone_EF6.Web.ViewModels.Boards;
 namespace JiraClone_EF6.Web.Controllers
 {
     /// <summary>
-    /// Pantalla de solo lectura de un tablero con sus columnas y tarjetas.
-    /// La autorización real vive en BoardViewService; aquí solo se
-    /// adaptan las respuestas HTTP.
+    /// Visualización del tablero y movimiento de tarjetas.
+    /// Las reglas de negocio y autorización se gestionan
+    /// en los servicios de Application.
     /// </summary>
     [Authorize]
     public sealed class BoardViewController : Controller
     {
         private readonly IBoardViewService _viewService;
+        private readonly IBoardCardService _cardService;
 
-        public BoardViewController(IBoardViewService viewService)
+        public BoardViewController(
+            IBoardViewService viewService,
+            IBoardCardService cardService)
         {
             _viewService = viewService
                 ?? throw new ArgumentNullException(nameof(viewService));
+
+            _cardService = cardService
+                ?? throw new ArgumentNullException(nameof(cardService));
         }
 
         // GET /BoardView?projectId=1&boardId=2
         [HttpGet]
-        public async Task<ActionResult> Index(int? projectId, int? boardId)
+        public async Task<ActionResult> Index(
+            int? projectId, int? boardId)
         {
             if (!projectId.HasValue || projectId.Value <= 0
                 || !boardId.HasValue || boardId.Value <= 0)
@@ -37,7 +45,6 @@ namespace JiraClone_EF6.Web.Controllers
                 return HttpNotFound();
             }
 
-            // El usuario siempre se obtiene de Identity, nunca del navegador.
             var userId = User.Identity.GetUserId();
 
             try
@@ -49,7 +56,6 @@ namespace JiraClone_EF6.Web.Controllers
             }
             catch (UnauthorizedAccessException)
             {
-                // Misma respuesta que un proyecto inexistente.
                 return HttpNotFound();
             }
             catch (BoardNotFoundException)
@@ -58,12 +64,80 @@ namespace JiraClone_EF6.Web.Controllers
             }
         }
 
-        private static BoardViewViewModel ToViewModel(BoardViewDto board)
+        // POST /BoardView/MoveCard
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> MoveCard(
+            MoveBoardCardRequest request)
         {
-            // Agrupa las tarjetas por columna conservando su orden.
+            if (request == null || !ModelState.IsValid)
+            {
+                return MoveError(
+                    400, "Los datos del movimiento no son válidos.");
+            }
+
+            var userId = User.Identity.GetUserId();
+
+            try
+            {
+                await _cardService.MoveCardAsync(request, userId);
+
+                return Json(new
+                {
+                    success = true,
+                    message = "Tarjeta movida correctamente."
+                });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return MoveError(
+                    403, "No tiene permiso para mover tarjetas.");
+            }
+            catch (BoardNotFoundException)
+            {
+                return MoveError(
+                    404, "El tablero no está disponible.");
+            }
+            catch (IssueNotFoundException)
+            {
+                return MoveError(
+                    404, "La tarea no está disponible.");
+            }
+            catch (BoardWipLimitException ex)
+            {
+                return MoveError(409, ex.Message);
+            }
+            catch (IssueRuleException ex)
+            {
+                return MoveError(409, ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return MoveError(400, ex.Message);
+            }
+        }
+
+        private JsonResult MoveError(
+            int statusCode, string message)
+        {
+            Response.StatusCode = statusCode;
+            Response.TrySkipIisCustomErrors = true;
+
+            return Json(new
+            {
+                success = false,
+                message = message
+            });
+        }
+
+        private static BoardViewViewModel ToViewModel(
+            BoardViewDto board)
+        {
             var cardsByColumn = board.Cards
                 .GroupBy(card => card.BoardColumnId)
-                .ToDictionary(group => group.Key, group => group.ToList());
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.ToList());
 
             return new BoardViewViewModel
             {
@@ -72,8 +146,10 @@ namespace JiraClone_EF6.Web.Controllers
                 Name = board.Name,
                 BoardType = board.BoardType,
                 HasMoreCards = board.HasMoreCards,
+                CanMove = board.CanMove,
                 Columns = board.Columns
-                    .Select(column => ToColumn(column, cardsByColumn))
+                    .Select(column => ToColumn(
+                        column, cardsByColumn))
                     .ToList()
             };
         }
@@ -84,8 +160,8 @@ namespace JiraClone_EF6.Web.Controllers
         {
             List<BoardCardDto> cards;
 
-            // Una columna sin tarjetas no aparece en el diccionario.
-            if (!cardsByColumn.TryGetValue(source.BoardColumnId, out cards))
+            if (!cardsByColumn.TryGetValue(
+                source.BoardColumnId, out cards))
             {
                 cards = new List<BoardCardDto>();
             }
@@ -108,3 +184,4 @@ namespace JiraClone_EF6.Web.Controllers
         }
     }
 }
+

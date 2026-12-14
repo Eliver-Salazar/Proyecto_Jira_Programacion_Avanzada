@@ -26,5 +26,10 @@ namespace JiraClone_EF6.Application.DTOs.Boards
 
         // Verdadero si había más tarjetas de las que se muestran.
         public bool HasMoreCards { get; set; }
+
+        // Verdadero si el usuario puede mover tarjetas (MEMBER o ADMIN).
+        // Solo sirve para mostrar u ocultar los controles: el permiso real
+        // se vuelve a comprobar al mover.
+        public bool CanMove { get; set; }
     }
 }
