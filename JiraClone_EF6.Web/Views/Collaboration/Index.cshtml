@@ -12,6 +12,10 @@
         ?? new System.Collections.Generic.Dictionary<string, string>();
 }
 
+<p class="mt-3">
+    @Html.ActionLink("Volver a la tarea", "Details", "Issues",
+            new { projectId = p, id = i }, new { @class = "btn btn-outline-secondary btn-sm" })
+</p>
 <h2>Colaboración y seguimiento</h2>
 
 <p>
@@ -216,8 +220,10 @@ else
             <div class="card-body">
                 <strong>@file.FileName</strong>
                 <p>@file.SizeBytes bytes — @file.Date.ToString("yyyy-MM-dd HH:mm") UTC</p>
-                <p>Usuario: @(file.UserId != null && userNames.ContainsKey(file.UserId)
-                    ? userNames[file.UserId] : "Usuario no disponible")</p>
+                <p>
+                    Usuario: @(file.UserId != null && userNames.ContainsKey(file.UserId)
+                    ? userNames[file.UserId] : "Usuario no disponible")
+                </p>
             </div>
         </div>
     }

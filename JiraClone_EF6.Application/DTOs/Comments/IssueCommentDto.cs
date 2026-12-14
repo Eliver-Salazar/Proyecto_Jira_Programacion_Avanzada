@@ -16,6 +16,7 @@ namespace JiraClone_EF6.Application.DTOs.Comments
         public string AuthorUserId { get; set; }
         public string Content { get; set; }
         public DateTime CreatedAt { get; set; }
+        public byte[] RowVersion { get; set; }
         public bool IsEdited { get; set; }
     }
 }

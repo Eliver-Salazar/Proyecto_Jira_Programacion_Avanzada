@@ -32,6 +32,7 @@ namespace JiraClone_EF6.Infrastructure.Repositories
                     AuthorUserId = c.AuthorUserId,
                     Content = c.Content,
                     CreatedAt = c.CreatedAt,
+                    RowVersion = c.RowVersion,
                     IsEdited = c.IsEdited
                 }).ToListAsync();
         }
@@ -55,9 +56,16 @@ namespace JiraClone_EF6.Infrastructure.Repositories
                  _context.Projects.Any(p => p.ProjectId == issue.ProjectId && p.IsActive && p.OwnerUserId == w.UserId)))
                 .Select(w => w.UserId).Distinct().ToListAsync();
             foreach (var recipient in recipients)
-                _context.Notifications.Add(new Notifications { UserId = recipient, IssueId = issueId,
-                    NotificationType = "ISSUE_COMMENTED", Title = "Nuevo comentario en una tarea que sigue",
-                    Message = "Se publicó un comentario en la tarea #" + issueId, CreatedAt = DateTime.UtcNow, IsRead = false });
+                _context.Notifications.Add(new Notifications
+                {
+                    UserId = recipient,
+                    IssueId = issueId,
+                    NotificationType = "ISSUE_COMMENTED",
+                    Title = "Nuevo comentario en una tarea que sigue",
+                    Message = "Se publicó un comentario en la tarea #" + issueId,
+                    CreatedAt = DateTime.UtcNow,
+                    IsRead = false
+                });
             await _context.SaveChangesAsync();
             return comment.IssueCommentId;
         }

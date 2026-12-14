@@ -1,4 +1,5 @@
 using System;
+using JiraClone_EF6.Application.Services;
 using System.Linq;
 using System.Data.Entity;
 using System.Web;
@@ -17,10 +18,13 @@ namespace JiraClone_EF6.Web.Controllers
         private readonly IIssueCommentService _comments;
         private readonly IProjectAccessService _access;
 
+        private readonly CollaborationService _collaboration;
+
         public IssueCommentsController(
             IIssueCommentService comments,
-            IProjectAccessService access)
+            IProjectAccessService access, CollaborationService collaboration)
         {
+            _collaboration = collaboration ?? throw new ArgumentNullException(nameof(collaboration));
             _comments = comments ?? throw new ArgumentNullException(nameof(comments));
             _access = access ?? throw new ArgumentNullException(nameof(access));
         }
@@ -62,6 +66,10 @@ namespace JiraClone_EF6.Web.Controllers
                     .ToDictionaryAsync(x => x.Id, x => x.UserName);
 
                 ViewBag.UserNames = users;
+                ViewBag.Actor = userId;
+                ViewBag.CanManage = await _access.CanManageAsync(projectId, userId);
+                if (page > 1 && !model.Comments.Any())
+                    return RedirectToAction("Index", new { projectId, issueId, page = 1 });
 
                 return View(model);
             }
@@ -77,6 +85,31 @@ namespace JiraClone_EF6.Web.Controllers
             {
                 return new HttpStatusCodeResult(400);
             }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Change(int projectId, long issueId, long commentId,
+            string version, string content, int page = 1, bool remove = false)
+        {
+            if (!ModelState.IsValid || projectId <= 0 || issueId <= 0 || commentId <= 0 || page < 1)
+                return new HttpStatusCodeResult(400);
+
+            try
+            {
+                await _collaboration.Comment(projectId, issueId, User.Identity.GetUserId(),
+                    commentId, content, version, remove);
+                TempData["CommentSuccess"] = remove ? "Comentario eliminado." : "Comentario actualizado.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return new HttpStatusCodeResult(403);
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["CommentError"] = ex.Message;
+            }
+            return RedirectToAction("Index", new { projectId, issueId, page });
         }
 
         [HttpPost]
