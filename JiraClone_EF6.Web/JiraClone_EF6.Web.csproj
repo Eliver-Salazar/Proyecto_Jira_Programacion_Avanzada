@@ -193,6 +193,7 @@
   <ItemGroup>
     <Compile Include="Controllers\IssueCommentsController.cs" />
     <Compile Include="Controllers\CollaborationController.cs" />
+    <Compile Include="ViewModels\Boards\BoardColumnEditViewModel.cs" />
     <Compile Include="Controllers\ProjectMembersController.cs" />
     <Compile Include="ViewModels\Comments\IssueCommentsViewModel.cs" />
     <Compile Include="App_Start\BundleConfig.cs" />
@@ -329,6 +330,7 @@
     <Content Include="Views\Issues\Create.cshtml" />
     <Content Include="Views\Issues\Details.cshtml" />
     <Content Include="Views\BoardView\Index.cshtml" />
+    <Content Include="Views\BoardColumns\Edit.cshtml" />
     <Content Include="Views\ProjectMembers\Index.cshtml" />
     <Content Include="Views\Shared\HttpStatus.cshtml" />
   </ItemGroup>

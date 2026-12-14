@@ -1,14 +1,41 @@
-﻿@model JiraClone_EF6.Web.ViewModels.Boards.BoardViewViewModel
+﻿
+@model JiraClone_EF6.Web.ViewModels.Boards.BoardViewViewModel
 @{
     ViewBag.Title = "Tablero";
 }
 
-@* Razor codifica los valores para mostrarlos como texto seguro. *@
+<style>
+    .board-drop-zone {
+        min-height: 150px;
+        transition: background-color 0.2s;
+    }
+
+    .board-card[draggable="true"] {
+        cursor: grab;
+    }
+
+        .board-card[draggable="true"]:active {
+            cursor: grabbing;
+        }
+
+    .board-card.dragging {
+        opacity: 0.45;
+    }
+
+    .board-drop-zone.drag-over {
+        background-color: rgba(13, 110, 253, 0.10);
+        outline: 2px dashed #0d6efd;
+        outline-offset: -3px;
+    }
+</style>
 
 <div class="container-fluid py-4">
+
+    @Html.AntiForgeryToken()
+
     <p>
         @Html.ActionLink("Volver al detalle del tablero", "Details", "Boards",
-                 new { projectId = Model.ProjectId, id = Model.BoardId }, null)
+                      new { projectId = Model.ProjectId, id = Model.BoardId }, null)
     </p>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -19,14 +46,32 @@
 
         <div>
             @Html.ActionLink("Ver tareas del proyecto", "Index", "Issues",
-                     new { projectId = Model.ProjectId },
-                     new { @class = "btn btn-outline-secondary" })
+                          new { projectId = Model.ProjectId },
+                          new { @class = "btn btn-outline-secondary" })
 
             @Html.ActionLink("Configurar columnas", "Index", "BoardColumns",
-                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
-                     new { @class = "btn btn-outline-primary" })
+                          new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                          new { @class = "btn btn-outline-primary" })
         </div>
     </div>
+
+    <div id="board-message"
+         class="alert d-none"
+         role="alert">
+    </div>
+
+    @if (Model.CanMove)
+    {
+        <div class="alert alert-info">
+            Arrastre una tarjeta hacia otra columna para cambiar su estado.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-secondary">
+            El tablero se encuentra en modo de solo lectura.
+        </div>
+    }
 
     @if (Model.HasMoreCards)
     {
@@ -44,11 +89,17 @@
     }
     else
     {
-        @* Columnas lado a lado; si no caben, la fila se desplaza. *@
-        <div class="d-flex gap-3 overflow-auto pb-3 align-items-start">
+        <div class="d-flex gap-3 overflow-auto pb-3 align-items-start"
+             id="board-container"
+             data-project-id="@Model.ProjectId"
+             data-board-id="@Model.BoardId"
+             data-move-url="@Url.Action("MoveCard", "BoardView")">
+
             @foreach (var column in Model.Columns)
             {
-                <div class="card" style="min-width: 18rem; max-width: 18rem;">
+                <div class="card"
+                     style="min-width: 18rem; max-width: 18rem;">
+
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <strong>@column.Name</strong>
 
@@ -60,27 +111,42 @@
                         }
                         else
                         {
-                            <span class="badge bg-secondary">@column.CardCount</span>
+                            <span class="badge bg-secondary">
+                                @column.CardCount
+                            </span>
                         }
                     </div>
 
-                    <div class="card-body">
+                    <div class="card-body board-drop-zone"
+                         data-column-id="@column.BoardColumnId">
+
                         @if (column.Cards.Count == 0)
                         {
-                            <p class="text-muted mb-0">Sin tarjetas.</p>
+                            <p class="text-muted mb-0">
+                                Sin tarjetas.
+                            </p>
                         }
                         else
                         {
                             foreach (var card in column.Cards)
                             {
-                                <div class="card mb-2">
+                                <div class="card mb-2 board-card"
+                                     draggable="@(Model.CanMove ? "true" : "false")"
+                                     data-issue-id="@card.IssueId"
+                                     data-source-column-id="@column.BoardColumnId">
+
                                     <div class="card-body p-2">
                                         <div class="small">
                                             @Html.ActionLink(card.IssueKey, "Details", "Issues",
-                                                     new { id = card.IssueId, projectId = Model.ProjectId }, null)
+                                                          new { id = card.IssueId, projectId = Model.ProjectId },
+                                                          new { draggable = "false" })
                                         </div>
+
                                         <div>@card.Title</div>
-                                        <span class="badge bg-secondary">@card.PriorityName</span>
+
+                                        <span class="badge bg-secondary">
+                                            @card.PriorityName
+                                        </span>
                                     </div>
                                 </div>
                             }
@@ -91,3 +157,202 @@
         </div>
     }
 </div>
+
+@if (Model.CanMove)
+{
+    <script>(function () {
+            "use strict";
+
+            var board = document.getElementById("board-container");
+
+            if (!board) {
+                return;
+            }
+
+            var message = document.getElementById("board-message");
+
+            var token = document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            ).value;
+
+            var cards = board.querySelectorAll(".board-card");
+            var columns = board.querySelectorAll(".board-drop-zone");
+
+            var draggedCard = null;
+            var isMoving = false;
+
+            function showMessage(text, success) {
+                message.textContent = text;
+
+                message.className = success
+                    ? "alert alert-success"
+                    : "alert alert-danger";
+            }
+
+            function clearHighlights() {
+                columns.forEach(function (column) {
+                    column.classList.remove("drag-over");
+                });
+            }
+
+            cards.forEach(function (card) {
+
+                card.addEventListener("dragstart", function (event) {
+
+                    if (isMoving) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    draggedCard = card;
+
+                    event.dataTransfer.effectAllowed = "move";
+
+                    event.dataTransfer.setData(
+                        "text/plain",
+                        card.dataset.issueId
+                    );
+
+                    card.classList.add("dragging");
+                });
+
+                card.addEventListener("dragend", function () {
+                    card.classList.remove("dragging");
+                    clearHighlights();
+                    draggedCard = null;
+                });
+            });
+
+            columns.forEach(function (column) {
+
+                column.addEventListener("dragover", function (event) {
+
+                    if (!draggedCard || isMoving) {
+                        return;
+                    }
+
+                    event.preventDefault();
+
+                    event.dataTransfer.dropEffect = "move";
+
+                    column.classList.add("drag-over");
+                });
+
+                column.addEventListener("dragleave", function (event) {
+
+                    if (!column.contains(event.relatedTarget)) {
+                        column.classList.remove("drag-over");
+                    }
+                });
+
+                column.addEventListener("drop", async function (event) {
+
+                    event.preventDefault();
+
+                    clearHighlights();
+
+                    if (!draggedCard || isMoving) {
+                        return;
+                    }
+
+                    var issueId = draggedCard.dataset.issueId;
+
+                    var sourceColumnId =
+                        draggedCard.dataset.sourceColumnId;
+
+                    var targetColumnId =
+                        column.dataset.columnId;
+
+                    // No realizar movimientos dentro de la misma columna.
+                    if (sourceColumnId === targetColumnId) {
+                        return;
+                    }
+
+                    isMoving = true;
+
+                    var formData = new URLSearchParams();
+
+                    formData.append(
+                        "__RequestVerificationToken", token);
+
+                    formData.append(
+                        "ProjectId", board.dataset.projectId);
+
+                    formData.append(
+                        "BoardId", board.dataset.boardId);
+
+                    formData.append(
+                        "IssueId", issueId);
+
+                    formData.append(
+                        "TargetBoardColumnId", targetColumnId);
+
+                    try {
+                        var response = await fetch(
+                            board.dataset.moveUrl,
+                            {
+                                method: "POST",
+                                credentials: "same-origin",
+                                headers: {
+                                    "Content-Type":
+                                        "application/x-www-form-urlencoded; charset=UTF-8",
+                                    "X-Requested-With":
+                                        "XMLHttpRequest"
+                                },
+                                body: formData.toString()
+                            }
+                        );
+
+                        var contentType =
+                            response.headers.get("content-type") || "";
+
+                        if (contentType.indexOf("application/json") === -1) {
+                            throw new Error(
+                                "El servidor devolvió una respuesta inesperada."
+                            );
+                        }
+
+                        var result = await response.json();
+
+                        if (!response.ok || !result.success) {
+                            showMessage(
+                                result.message ||
+                                "No se pudo mover la tarjeta.",
+                                false
+                            );
+
+                            return;
+                        }
+
+                        showMessage(
+                            "Tarjeta movida correctamente.",
+                            true
+                        );
+
+                        window.location.reload();
+
+                    } catch (error) {
+
+                        showMessage(
+                            "No se pudo confirmar el movimiento. " +
+                            "Actualice el tablero y vuelva a intentarlo.",
+                            false
+                        );
+
+                    } finally {
+
+                        isMoving = false;
+
+                        clearHighlights();
+
+                        cards.forEach(function (card) {
+                            card.classList.remove("dragging");
+                        });
+
+                        draggedCard = null;
+                    }
+                });
+            });
+
+        })();</script>
+}

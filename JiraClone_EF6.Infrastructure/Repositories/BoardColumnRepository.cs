@@ -196,6 +196,202 @@ namespace JiraClone_EF6.Infrastructure.Repositories
             }
         }
 
+
+        public async Task<bool> UpdateColumnAsync(
+            int boardId,
+            int boardColumnId,
+            string name,
+            int? wipLimit)
+        {
+            RequirePositive(boardId, nameof(boardId));
+            RequirePositive(boardColumnId, nameof(boardColumnId));
+
+            // Buscar una columna activa del tablero indicado.
+            var column = await _context.BoardColumns
+                .FirstOrDefaultAsync(c =>
+                    c.BoardId == boardId &&
+                    c.BoardColumnId == boardColumnId &&
+                    c.IsActive);
+
+            if (column == null)
+            {
+                return false;
+            }
+
+            // Verificar nombres duplicados, excluyendo
+            // la columna que estamos editando.
+            var duplicateName = await _context.BoardColumns
+                .AnyAsync(c =>
+                    c.BoardId == boardId &&
+                    c.BoardColumnId != boardColumnId &&
+                    c.Name == name);
+
+            if (duplicateName)
+            {
+                throw new DuplicateBoardColumnNameException();
+            }
+
+            column.Name = name;
+            column.WipLimit = wipLimit;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException exception)
+            {
+                _context.Entry(column).State = EntityState.Detached;
+
+                if (ViolatesConstraint(
+                    exception, "UQ_BoardColumns_Board_Name"))
+                {
+                    throw new DuplicateBoardColumnNameException(exception);
+                }
+
+                throw;
+            }
+        }
+
+
+        public async Task<bool> DeleteColumnAsync(
+            int boardId,
+            int boardColumnId)
+        {
+            RequirePositive(boardId, nameof(boardId));
+            RequirePositive(boardColumnId, nameof(boardColumnId));
+
+            using (var transaction = _context.Database.BeginTransaction(
+                System.Data.IsolationLevel.Serializable))
+            {
+                // Buscar la columna activa.
+                var column = await _context.BoardColumns
+                    .FirstOrDefaultAsync(c =>
+                        c.BoardId == boardId &&
+                        c.BoardColumnId == boardColumnId &&
+                        c.IsActive);
+
+                if (column == null)
+                {
+                    return false;
+                }
+
+                // Obtener el proyecto al que pertenece el tablero.
+                var projectId = await _context.Boards
+                    .Where(b => b.BoardId == boardId)
+                    .Select(b => b.ProjectId)
+                    .SingleAsync();
+
+                // Obtener las asociaciones de estados.
+                var links = await _context.BoardColumnStatuses
+                    .Where(s =>
+                        s.BoardId == boardId &&
+                        s.BoardColumnId == boardColumnId)
+                    .ToListAsync();
+
+                var statusIds = links
+                    .Select(s => s.WorkflowStatusId)
+                    .ToList();
+
+                // Verificar si existen tareas en la columna.
+                var hasIssues = await _context.Issues
+                    .AnyAsync(i =>
+                        i.ProjectId == projectId &&
+                        statusIds.Contains(i.WorkflowStatusId));
+
+                if (hasIssues)
+                {
+                    throw new InvalidOperationException(
+                        "No se puede eliminar una columna que contiene tareas.");
+                }
+
+                // Liberar los estados asociados.
+                _context.BoardColumnStatuses.RemoveRange(links);
+
+                // Eliminación lógica de la columna.
+                column.IsActive = false;
+
+                await _context.SaveChangesAsync();
+
+                transaction.Commit();
+
+                return true;
+            }
+        }
+
+
+        public async Task<bool> MoveColumnAsync(
+            int boardId,
+            int boardColumnId,
+            bool moveUp)
+        {
+            RequirePositive(boardId, nameof(boardId));
+            RequirePositive(boardColumnId, nameof(boardColumnId));
+
+            using (var transaction = _context.Database.BeginTransaction(
+                System.Data.IsolationLevel.Serializable))
+            {
+                // Obtener todas las columnas del tablero.
+                var allColumns = await _context.BoardColumns
+                    .Where(c => c.BoardId == boardId)
+                    .OrderBy(c => c.Position)
+                    .ToListAsync();
+
+                // Obtener únicamente las columnas activas.
+                var activeColumns = allColumns
+                    .Where(c => c.IsActive)
+                    .ToList();
+
+                // Buscar la columna que se desea mover.
+                var currentIndex = activeColumns.FindIndex(
+                    c => c.BoardColumnId == boardColumnId);
+
+                if (currentIndex < 0)
+                {
+                    return false;
+                }
+
+                // Determinar la dirección del movimiento.
+                var targetIndex = moveUp
+                    ? currentIndex - 1
+                    : currentIndex + 1;
+
+                // Validar los límites del tablero.
+                if (targetIndex < 0 ||
+                    targetIndex >= activeColumns.Count)
+                {
+                    return false;
+                }
+
+                var currentColumn = activeColumns[currentIndex];
+                var targetColumn = activeColumns[targetIndex];
+
+                var currentPosition = currentColumn.Position;
+                var targetPosition = targetColumn.Position;
+
+                // Calcular una posición temporal libre.
+                var temporaryPosition = checked(
+                    allColumns.Max(c => c.Position) + 1);
+
+                // Liberar la posición original.
+                currentColumn.Position = temporaryPosition;
+                await _context.SaveChangesAsync();
+
+                // Mover la columna vecina.
+                targetColumn.Position = currentPosition;
+                await _context.SaveChangesAsync();
+
+                // Establecer la posición definitiva.
+                currentColumn.Position = targetPosition;
+                await _context.SaveChangesAsync();
+
+                transaction.Commit();
+
+                return true;
+            }
+        }
+
+
         public async Task AssignStatusAsync(
             int boardId, int boardColumnId, int workflowStatusId)
         {

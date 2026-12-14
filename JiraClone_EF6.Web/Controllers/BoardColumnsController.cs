@@ -188,6 +188,303 @@ namespace JiraClone_EF6.Web.Controllers
             return View(model);
         }
 
+
+        [HttpGet]
+        public async Task<ActionResult> Edit(
+            int? projectId,
+            int? boardId,
+            int? boardColumnId)
+        {
+            if (!IsValid(projectId) ||
+                !IsValid(boardId) ||
+                !IsValid(boardColumnId))
+            {
+                return HttpNotFound();
+            }
+
+            var userId = User.Identity.GetUserId();
+
+            var denied = await CheckCanManageAsync(
+                projectId.Value, userId);
+
+            if (denied != null)
+            {
+                return denied;
+            }
+
+            try
+            {
+                var columns = await _columnService.GetColumnsAsync(
+                    projectId.Value,
+                    boardId.Value,
+                    userId);
+
+                var column = columns.FirstOrDefault(c =>
+                    c.BoardColumnId == boardColumnId.Value);
+
+                if (column == null)
+                {
+                    return HttpNotFound();
+                }
+
+                return View(new BoardColumnEditViewModel
+                {
+                    ProjectId = projectId.Value,
+                    BoardId = boardId.Value,
+                    BoardColumnId = column.BoardColumnId,
+                    Name = column.Name,
+                    WipLimit = column.WipLimit
+                });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return HttpNotFound();
+            }
+            catch (BoardNotFoundException)
+            {
+                return HttpNotFound();
+            }
+        }
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Edit(
+            BoardColumnEditViewModel model)
+        {
+            if (model == null ||
+                model.ProjectId <= 0 ||
+                model.BoardId <= 0 ||
+                model.BoardColumnId <= 0)
+            {
+                return HttpNotFound();
+            }
+
+            var userId = User.Identity.GetUserId();
+
+            var denied = await CheckCanManageAsync(
+                model.ProjectId, userId);
+
+            if (denied != null)
+            {
+                return denied;
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            try
+            {
+                await _columnService.UpdateColumnAsync(
+                    new UpdateBoardColumnRequest
+                    {
+                        ProjectId = model.ProjectId,
+                        BoardId = model.BoardId,
+                        BoardColumnId = model.BoardColumnId,
+                        Name = model.Name,
+                        WipLimit = model.WipLimit
+                    },
+                    userId);
+
+                TempData["Success"] =
+                    "Columna actualizada correctamente.";
+
+                return RedirectToAction("Index", new
+                {
+                    projectId = model.ProjectId,
+                    boardId = model.BoardId
+                });
+            }
+            catch (DuplicateBoardColumnNameException)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Name),
+                    "Ya existe una columna con ese nombre.");
+            }
+            catch (BoardNotFoundException)
+            {
+                return HttpNotFound();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return new HttpStatusCodeResult(
+                    HttpStatusCode.Forbidden);
+            }
+            catch (BoardColumnConflictException exception)
+            {
+                ModelState.AddModelError("", exception.Message);
+            }
+            catch (ArgumentException exception)
+            {
+                ModelState.AddModelError("", exception.Message);
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError(
+                    "Error al editar columna: {0}", exception);
+
+                ModelState.AddModelError("",
+                    "No se pudo actualizar la columna.");
+            }
+
+            return View(model);
+        }
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Delete(
+            int? projectId,
+            int? boardId,
+            int? boardColumnId)
+        {
+            if (!IsValid(projectId) ||
+                !IsValid(boardId) ||
+                !IsValid(boardColumnId))
+            {
+                return HttpNotFound();
+            }
+
+            var userId = User.Identity.GetUserId();
+
+            var denied = await CheckCanManageAsync(
+                projectId.Value, userId);
+
+            if (denied != null)
+            {
+                return denied;
+            }
+
+            try
+            {
+                await _columnService.DeleteColumnAsync(
+                    projectId.Value,
+                    boardId.Value,
+                    boardColumnId.Value,
+                    userId);
+
+                TempData["Success"] =
+                    "Columna eliminada correctamente.";
+            }
+            catch (BoardNotFoundException)
+            {
+                return HttpNotFound();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return new HttpStatusCodeResult(
+                    HttpStatusCode.Forbidden);
+            }
+            catch (BoardColumnConflictException exception)
+            {
+                TempData["Error"] = exception.Message;
+            }
+            catch (ArgumentException exception)
+            {
+                TempData["Error"] = exception.Message;
+            }
+            catch (InvalidOperationException exception)
+            {
+                TempData["Error"] = exception.Message;
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError(
+                    "Error al eliminar columna: {0}", exception);
+
+                TempData["Error"] =
+                    "No se pudo eliminar la columna.";
+            }
+
+            return RedirectToAction("Index", new
+            {
+                projectId = projectId.Value,
+                boardId = boardId.Value
+            });
+        }
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Move(
+            int? projectId,
+            int? boardId,
+            int? boardColumnId,
+            bool? moveUp)
+        {
+            if (!IsValid(projectId) ||
+                !IsValid(boardId) ||
+                !IsValid(boardColumnId) ||
+                !moveUp.HasValue)
+            {
+                return HttpNotFound();
+            }
+
+            var userId = User.Identity.GetUserId();
+
+            var denied = await CheckCanManageAsync(
+                projectId.Value, userId);
+
+            if (denied != null)
+            {
+                return denied;
+            }
+
+            try
+            {
+                await _columnService.MoveColumnAsync(
+                    projectId.Value,
+                    boardId.Value,
+                    boardColumnId.Value,
+                    moveUp.Value,
+                    userId);
+
+                TempData["Success"] =
+                    "Columna reordenada correctamente.";
+            }
+            catch (BoardNotFoundException)
+            {
+                return HttpNotFound();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return new HttpStatusCodeResult(
+                    HttpStatusCode.Forbidden);
+            }
+            catch (BoardColumnConflictException exception)
+            {
+                TempData["Error"] = exception.Message;
+            }
+            catch (ArgumentException exception)
+            {
+                TempData["Error"] = exception.Message;
+            }
+            catch (InvalidOperationException exception)
+            {
+                TempData["Error"] = exception.Message;
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError(
+                    "Error al reordenar columna: {0}", exception);
+
+                TempData["Error"] =
+                    "No se pudo reordenar la columna.";
+            }
+
+            return RedirectToAction("Index", new
+            {
+                projectId = projectId.Value,
+                boardId = boardId.Value
+            });
+        }
+
+
+
+
         // POST /BoardColumns/AssignStatus
         [HttpPost]
         [ValidateAntiForgeryToken]

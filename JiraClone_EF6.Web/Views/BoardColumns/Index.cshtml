@@ -1,9 +1,13 @@
-﻿@model JiraClone_EF6.Web.ViewModels.Boards.BoardColumnsIndexViewModel
+﻿
+@model JiraClone_EF6.Web.ViewModels.Boards.BoardColumnsIndexViewModel
+
 @{
     ViewBag.Title = "Columnas del tablero";
-}
 
-@* Razor codifica los valores para mostrarlos como texto seguro. *@
+    var orderedColumns = Model.Columns
+        .OrderBy(c => c.Position)
+        .ToList();
+}
 
 <div class="container py-4">
     <p>
@@ -14,11 +18,14 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1>Columnas del tablero</h1>
 
-        @* El botón solo se muestra a quien puede administrar. *@
         @if (Model.CanManage)
         {
             @Html.ActionLink("Nueva columna", "Create",
-                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                     new
+                     {
+                         projectId = Model.ProjectId,
+                         boardId = Model.BoardId
+                     },
                      new { @class = "btn btn-primary" })
         }
     </div>
@@ -37,7 +44,7 @@
         </div>
     }
 
-    @if (Model.Columns.Count == 0)
+    @if (orderedColumns.Count == 0)
     {
         <div class="alert alert-info">
             Este tablero todavía no tiene columnas.
@@ -45,10 +52,132 @@
     }
     else
     {
-        foreach (var column in Model.Columns)
+        for (int i = 0; i < orderedColumns.Count; i++)
         {
+            var column = orderedColumns[i];
+
             <div class="card mb-3">
                 <div class="card-body">
+
+                    @* Botones de administración *@
+                    @if (Model.CanManage)
+                    {
+                        <div class="d-flex justify-content-end gap-2 mb-2">
+
+                            @* Subir columna *@
+                            @using (Html.BeginForm(
+                                "Move",
+                                "BoardColumns",
+                                FormMethod.Post,
+                                new { @class = "d-inline" }))
+                            {
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="projectId"
+                                       value="@Model.ProjectId" />
+
+                                <input type="hidden"
+                                       name="boardId"
+                                       value="@Model.BoardId" />
+
+                                <input type="hidden"
+                                       name="boardColumnId"
+                                       value="@column.BoardColumnId" />
+
+                                <input type="hidden"
+                                       name="moveUp"
+                                       value="true" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        title="Subir columna"
+                                        disabled="@(i == 0 ? "disabled" : null)">
+                                    &uarr; Subir
+                                </button>
+                            }
+
+                            @* Bajar columna *@
+                            @using (Html.BeginForm(
+                                "Move",
+                                "BoardColumns",
+                                FormMethod.Post,
+                                new { @class = "d-inline" }))
+                            {
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="projectId"
+                                       value="@Model.ProjectId" />
+
+                                <input type="hidden"
+                                       name="boardId"
+                                       value="@Model.BoardId" />
+
+                                <input type="hidden"
+                                       name="boardColumnId"
+                                       value="@column.BoardColumnId" />
+
+                                <input type="hidden"
+                                       name="moveUp"
+                                       value="false" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        title="Bajar columna"
+                                        disabled="@(i == orderedColumns.Count - 1 ? "disabled" : null)">
+                                    &darr; Bajar
+                                </button>
+                            }
+
+                            @* Editar columna *@
+                            @Html.ActionLink("Editar", "Edit",
+                                     new
+                                     {
+                                         projectId = Model.ProjectId,
+                                         boardId = Model.BoardId,
+                                         boardColumnId = column.BoardColumnId
+                                     },
+                                     new
+                                     {
+                                         @class = "btn btn-sm btn-outline-primary"
+                                     })
+
+                            @* Eliminar columna *@
+                            @using (Html.BeginForm(
+                                "Delete",
+                                "BoardColumns",
+                                FormMethod.Post,
+                                new
+                                {
+                                    @class = "d-inline",
+                                    onsubmit = "return confirm('¿Está seguro de que desea eliminar esta columna?');"
+                                }))
+                            {
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="projectId"
+                                       value="@Model.ProjectId" />
+
+                                <input type="hidden"
+                                       name="boardId"
+                                       value="@Model.BoardId" />
+
+                                <input type="hidden"
+                                       name="boardColumnId"
+                                       value="@column.BoardColumnId" />
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-danger">
+                                    Eliminar
+                                </button>
+                            }
+
+                        </div>
+                    }
+
+                    @* Nombre, posición y límite WIP *@
                     <div class="d-flex justify-content-between align-items-start">
                         <h2 class="h5">
                             <span class="text-muted">#@column.Position</span>
@@ -63,13 +192,18 @@
                         }
                         else
                         {
-                            <span class="badge bg-secondary">Sin límite WIP</span>
+                            <span class="badge bg-secondary">
+                                Sin límite WIP
+                            </span>
                         }
                     </div>
 
+                    @* Estados asociados *@
                     @if (column.Statuses.Count == 0)
                     {
-                        <p class="text-muted mb-2">Sin estados asignados.</p>
+                        <p class="text-muted mb-2">
+                            Sin estados asignados.
+                        </p>
                     }
                     else
                     {
@@ -77,12 +211,14 @@
                             @foreach (var status in column.Statuses)
                             {
                                 <div class="badge bg-primary d-inline-flex align-items-center">
+
                                     @status.Name (@status.CategoryLabel)
 
-                                    @* Quitar un estado solo aparece para quien administra. *@
                                     @if (Model.CanManage)
                                     {
-                                        using (Html.BeginForm("RemoveStatus", "BoardColumns",
+                                        using (Html.BeginForm(
+                                            "RemoveStatus",
+                                            "BoardColumns",
                                             FormMethod.Post,
                                             new
                                             {
@@ -91,15 +227,29 @@
                                             }))
                                         {
                                             @Html.AntiForgeryToken()
-                                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
-                                            <input type="hidden" name="boardId" value="@Model.BoardId" />
-                                            <input type="hidden" name="boardColumnId" value="@column.BoardColumnId" />
-                                            <input type="hidden" name="workflowStatusId" value="@status.WorkflowStatusId" />
+
+                                            <input type="hidden"
+                                                   name="projectId"
+                                                   value="@Model.ProjectId" />
+
+                                            <input type="hidden"
+                                                   name="boardId"
+                                                   value="@Model.BoardId" />
+
+                                            <input type="hidden"
+                                                   name="boardColumnId"
+                                                   value="@column.BoardColumnId" />
+
+                                            <input type="hidden"
+                                                   name="workflowStatusId"
+                                                   value="@status.WorkflowStatusId" />
 
                                             <button type="submit"
                                                     class="btn btn-sm btn-link p-0 text-white text-decoration-none"
                                                     title="Quitar estado"
-                                                    aria-label="Quitar estado @status.Name">&times;</button>
+                                                    aria-label="Quitar estado @status.Name">
+                                                &times;
+                                            </button>
                                         }
                                     }
                                 </div>
@@ -107,18 +257,31 @@
                         </div>
                     }
 
-                    @* Asociar estados solo aparece para quien administra. *@
+                    @* Asignar estados *@
                     @if (Model.CanManage && Model.AvailableStatuses.Count > 0)
                     {
-                        using (Html.BeginForm("AssignStatus", "BoardColumns",
-                            FormMethod.Post, new { @class = "d-flex gap-2 mt-2" }))
+                        using (Html.BeginForm(
+                            "AssignStatus",
+                            "BoardColumns",
+                            FormMethod.Post,
+                            new { @class = "d-flex gap-2 mt-2" }))
                         {
                             @Html.AntiForgeryToken()
-                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
-                            <input type="hidden" name="boardId" value="@Model.BoardId" />
-                            <input type="hidden" name="boardColumnId" value="@column.BoardColumnId" />
 
-                            @Html.DropDownList("workflowStatusId",
+                            <input type="hidden"
+                                   name="projectId"
+                                   value="@Model.ProjectId" />
+
+                            <input type="hidden"
+                                   name="boardId"
+                                   value="@Model.BoardId" />
+
+                            <input type="hidden"
+                                   name="boardColumnId"
+                                   value="@column.BoardColumnId" />
+
+                            @Html.DropDownList(
+                                     "workflowStatusId",
                                      Model.AvailableStatuses,
                                      "Seleccione un estado",
                                      new
@@ -127,11 +290,13 @@
                                          @class = "form-select form-select-sm"
                                      })
 
-                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-primary">
                                 Asignar estado
                             </button>
                         }
                     }
+
                 </div>
             </div>
         }

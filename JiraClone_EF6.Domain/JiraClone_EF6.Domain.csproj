@@ -44,6 +44,7 @@
     <Compile Include="Class1.cs" />
     <Compile Include="Exceptions\BoardColumnConflictException.cs" />
     <Compile Include="Exceptions\BoardNotFoundException.cs" />
+    <Compile Include="Exceptions\BoardWipLimitException.cs" />
     <Compile Include="Exceptions\DuplicateBoardColumnNameException.cs" />
     <Compile Include="Exceptions\DuplicateBoardNameException.cs" />
     <Compile Include="Exceptions\DuplicateProjectKeyException.cs" />
@@ -52,6 +53,8 @@
     <Compile Include="Interfaces\IBoardRepository.cs" />
     <Compile Include="Exceptions\IssueNotFoundException.cs" />
     <Compile Include="Exceptions\IssueRuleException.cs" />
+    <Compile Include="Interfaces\IBoardTransaction.cs" />
+    <Compile Include="Interfaces\IBoardTransactionFactory.cs" />
     <Compile Include="Interfaces\IIssueCatalogRepository.cs" />
     <Compile Include="Interfaces\IIssueRepository.cs" />
     <Compile Include="Interfaces\IProjectMemberRepository.cs" />

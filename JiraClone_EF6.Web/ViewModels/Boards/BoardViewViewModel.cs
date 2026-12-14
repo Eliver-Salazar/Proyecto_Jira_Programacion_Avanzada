@@ -16,6 +16,7 @@ namespace JiraClone_EF6.Web.ViewModels.Boards
         public int ProjectId { get; set; }
         public int BoardId { get; set; }
         public string Name { get; set; }
+        public bool CanMove { get; set; }
 
         // Código guardado en SQL: KANBAN o SCRUM.
         public string BoardType { get; set; }

@@ -49,10 +49,13 @@
     <Compile Include="DTOs\Boards\BoardViewDto.cs" />
     <Compile Include="DTOs\Boards\CreateBoardColumnRequest.cs" />
     <Compile Include="DTOs\Boards\CreateBoardRequest.cs" />
+    <Compile Include="DTOs\Boards\MoveBoardCardRequest.cs" />
+    <Compile Include="DTOs\Boards\UpdateBoardColumnRequest.cs" />
     <Compile Include="DTOs\Comments\IssueCommentDto.cs" />
     <Compile Include="DTOs\Common\PagedResult.cs" />
     <Compile Include="DTOs\Issues\CreateIssueRequest.cs" />
     <Compile Include="DTOs\Issues\IssueSummaryDto.cs" />
+    <Compile Include="Interfaces\IBoardCardService.cs" />
     <Compile Include="Interfaces\IBoardColumnService.cs" />
     <Compile Include="DTOs\Issues\IssueDetailsDto.cs" />
     <Compile Include="DTOs\Issues\IssueFormOptionsDto.cs" />
@@ -61,6 +64,7 @@
     <Compile Include="Interfaces\IBoardViewService.cs" />
     <Compile Include="Interfaces\IIssueReadService.cs" />
     <Compile Include="Interfaces\IProjectMemberService.cs" />
+    <Compile Include="Services\BoardCardService.cs" />
     <Compile Include="Services\BoardViewService.cs" />
     <Compile Include="Services\IssueService.cs" />
     <Compile Include="Services\IssueWorkflowService.cs" />
