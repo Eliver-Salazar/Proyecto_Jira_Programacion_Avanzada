@@ -1,0 +1,80 @@
+﻿@model JiraClone_EF6.Web.ViewModels.Issues.IssueEditViewModel
+@{
+    ViewBag.Title = "Editar " + Model.IssueKey;
+    var taskRoute = new { projectId = Model.ProjectId, id = Model.IssueId };
+}
+<style>
+    .jc-edit { max-width: 940px; margin: auto; }
+    .jc-edit .form-control, .jc-edit .form-select { max-width: none; }
+    .jc-edit label { font-weight: 600; margin-bottom: .4rem; }
+    .jc-edit .input-validation-error { border-color: #bc2537; }
+    .jc-edit .validation-summary-valid { display: none; }
+    .jc-edit .validation-summary-errors ul { margin-bottom: 0; }
+</style>
+<div class="container py-4 jc-edit">
+    <nav aria-label="Ruta de navegación" class="small mb-3">
+        @Html.ActionLink("Tareas", "Index", new { projectId = Model.ProjectId }, null)
+        / @Html.ActionLink(Model.IssueKey, "Details", taskRoute, null) / Editar
+    </nav>
+    <h1 class="h3 fw-bold">Editar tarea <span class="text-primary">@Model.IssueKey</span></h1>
+    <p class="text-muted">@Model.ProjectKey · @Model.ProjectName</p>
+    @using (Html.BeginForm("Edit", "Issues", FormMethod.Post, new { @class = "card shadow-sm" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.ProjectId)
+        @Html.HiddenFor(m => m.IssueId)
+        @Html.HiddenFor(m => m.RowVersionBase64)
+        <div class="card-body p-3 p-md-4">
+            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger", role = "alert" })
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <p>@Html.ActionLink("Abrir la versión actual en otra pestaña", "Edit", taskRoute,
+                    new { target = "_blank", rel = "noopener" })</p>
+            }
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    @Html.LabelFor(m => m.Title)
+                    @Html.TextBoxFor(m => m.Title, new { @class = "form-control", maxlength = 250, required = "required" })
+                    @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small" })
+                    <div class="mt-3">
+                        @Html.LabelFor(m => m.Description)
+                        @Html.TextAreaFor(m => m.Description, new { @class = "form-control", rows = 9, maxlength = 4000 })
+                        @Html.ValidationMessageFor(m => m.Description, "", new { @class = "text-danger small" })
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="bg-light rounded p-3">
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.IssueTypeId)
+                            @Html.DropDownListFor(m => m.IssueTypeId, Model.IssueTypes, "Seleccioná un tipo", new { @class = "form-select" })
+                            @Html.ValidationMessageFor(m => m.IssueTypeId, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.IssuePriorityId)
+                            @Html.DropDownListFor(m => m.IssuePriorityId, Model.Priorities, "Seleccioná una prioridad", new { @class = "form-select" })
+                            @Html.ValidationMessageFor(m => m.IssuePriorityId, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.AssigneeUserId)
+                            @Html.DropDownListFor(m => m.AssigneeUserId, Model.Members, "Sin asignar", new { @class = "form-select" })
+                            @Html.ValidationMessageFor(m => m.AssigneeUserId, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.DueDate)
+                            @Html.TextBoxFor(m => m.DueDate, "{0:yyyy-MM-dd}", new { type = "date", @class = "form-control", min = "2000-01-01", max = "2100-12-31" })
+                            @Html.ValidationMessageFor(m => m.DueDate, "", new { @class = "text-danger small" })
+                        </div>
+                        <p class="small text-muted mb-0">Para cambiar el estado, volvé al detalle de la tarea.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="border-top p-3 d-flex justify-content-end gap-2">
+            @Html.ActionLink("Cancelar", "Details", taskRoute, new { @class = "btn btn-outline-secondary" })
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+    }
+</div>
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}

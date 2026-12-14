@@ -38,5 +38,11 @@ namespace JiraClone_EF6.Application.Interfaces
         Task<IssueSummaryDto> CreateAsync(
             CreateIssueRequest request,
             string userId);
+
+        Task<UpdateIssueRequest> GetForEditAsync(
+            int projectId, long issueId, string userId);
+
+        // Devuelve false si otra operación modificó la tarea.
+        Task<bool> UpdateAsync(UpdateIssueRequest request, string userId);
     }
 }

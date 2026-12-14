@@ -312,6 +312,79 @@ namespace JiraClone_EF6.Application.Services
             };
         }
 
+        public async Task<UpdateIssueRequest> GetForEditAsync(
+            int projectId, long issueId, string userId)
+        {
+            await RequireEditAccessAsync(projectId, issueId, userId);
+            var data = await _issueRepository.GetForEditAsync(projectId, issueId, userId);
+            if (data == null)
+                throw new IssueNotFoundException();
+
+            return new UpdateIssueRequest
+            {
+                ProjectId = data.ProjectId,
+                IssueId = data.IssueId,
+                Title = data.Title,
+                Description = data.Description,
+                IssueTypeId = data.IssueTypeId,
+                IssuePriorityId = data.IssuePriorityId,
+                AssigneeUserId = data.AssigneeUserId,
+                DueDate = data.DueDate,
+                RowVersion = data.RowVersion
+            };
+        }
+
+        public async Task<bool> UpdateAsync(UpdateIssueRequest request, string userId)
+        {
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
+
+            await RequireEditAccessAsync(request.ProjectId, request.IssueId, userId);
+
+            var title = (request.Title ?? "").Trim();
+            var description = string.IsNullOrWhiteSpace(request.Description)
+                ? null : request.Description.Trim();
+            var assignee = string.IsNullOrWhiteSpace(request.AssigneeUserId)
+                ? null : request.AssigneeUserId.Trim();
+
+            if (title.Length == 0 || title.Length > MaxTitleLength)
+                throw new IssueRuleException("El título debe tener entre 1 y 250 caracteres.");
+            if (description != null && description.Length > MaxDescriptionLength)
+                throw new IssueRuleException("La descripción admite hasta 4000 caracteres.");
+            if (request.DueDate.HasValue &&
+                (request.DueDate.Value.Year < 2000 || request.DueDate.Value.Year > 2100))
+                throw new IssueRuleException("La fecha debe estar entre los años 2000 y 2100.");
+            if (request.IssueTypeId <= 0 || request.IssuePriorityId <= 0)
+                throw new IssueRuleException("Seleccioná un tipo y una prioridad válidos.");
+            if (request.RowVersion == null || request.RowVersion.Length != 8)
+                throw new IssueRuleException("Volvé a abrir la tarea para obtener su versión actual.");
+
+            // El repositorio valida catálogos activos y membresía dentro de la transacción.
+            // Si la versión cambió, devolvemos false y conservamos la edición ajena.
+            return await _issueRepository.UpdateAsync(new UpdateIssueData
+            {
+                ProjectId = request.ProjectId,
+                IssueId = request.IssueId,
+                Title = title,
+                Description = description,
+                IssueTypeId = request.IssueTypeId,
+                IssuePriorityId = request.IssuePriorityId,
+                AssigneeUserId = assignee,
+                DueDate = request.DueDate?.Date,
+                UpdatedByUserId = userId,
+                RowVersion = request.RowVersion
+            });
+        }
+
+        private async Task RequireEditAccessAsync(int projectId, long issueId, string userId)
+        {
+            ValidateUser(userId);
+            if (projectId <= 0 || issueId <= 0)
+                throw new IssueNotFoundException();
+            if (!await _accessService.CanWriteAsync(projectId, userId))
+                throw new UnauthorizedAccessException("No tenés permiso para editar tareas en este proyecto.");
+        }
+
         /// <summary>
         /// Una tarea nueva siempre inicia en un estado de categoría TODO.
         /// Si no se indica, se usa el primer estado TODO activo.
