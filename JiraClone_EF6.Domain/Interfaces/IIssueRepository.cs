@@ -36,5 +36,8 @@ namespace JiraClone_EF6.Domain.Interfaces
         // Ejecuta dbo.usp_ChangeIssueStatus.
         Task ChangeStatusAsync(
             long issueId, int newStatusId, string changedByUserId);
+
+        Task<List<IssueHistoryRow>> GetHistoryAsync(
+            int projectId, long issueId, string userId, int skip, int take);
     }
 }

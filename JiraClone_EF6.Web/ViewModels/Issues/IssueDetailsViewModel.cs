@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Web.Mvc;
+using JiraClone_EF6.Application.DTOs.Common;
+using JiraClone_EF6.Application.DTOs.Issues;
 
 namespace JiraClone_EF6.Web.ViewModels.Issues
 {
@@ -11,6 +13,7 @@ namespace JiraClone_EF6.Web.ViewModels.Issues
     {
         public IssueDetailsViewModel()
         {
+            History = new PagedResult<IssueHistoryDto>();
             Transitions = new List<SelectListItem>();
         }
 
@@ -32,6 +35,7 @@ namespace JiraClone_EF6.Web.ViewModels.Issues
         public DateTime? UpdatedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
 
+        public PagedResult<IssueHistoryDto> History { get; set; }
         public bool CanWrite { get; set; }
 
         // Estados a los que se puede mover la tarea desde el actual.

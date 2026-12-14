@@ -460,5 +460,32 @@ namespace JiraClone_EF6.Application.Services
                     "Debe iniciar sesión para acceder a las tareas.");
             }
         }
+
+        public async Task<PagedResult<IssueHistoryDto>> GetHistoryAsync(
+            int projectId, long issueId, string userId, int page, int pageSize)
+        {
+            if (page < 1 || page > 100000) throw new ArgumentOutOfRangeException(nameof(page));
+            if (pageSize < 1 || pageSize > 100) throw new ArgumentOutOfRangeException(nameof(pageSize));
+            // GetSummaryAsync valida identidad, acceso y pertenencia de la tarea.
+            var summary = await GetSummaryAsync(projectId, issueId, userId);
+            if (summary == null) return null;
+            var rows = await _issueRepository.GetHistoryAsync(
+                projectId, issueId, userId, (page - 1) * pageSize, pageSize + 1);
+            return new PagedResult<IssueHistoryDto>
+            {
+                Page = page,
+                PageSize = pageSize,
+                HasNextPage = rows.Count > pageSize,
+                Items = rows.Take(pageSize).Select(h => new IssueHistoryDto
+                {
+                    IssueHistoryId = h.IssueHistoryId,
+                    ActorName = h.ActorName,
+                    FieldName = h.FieldName,
+                    OldValue = h.OldValue,
+                    NewValue = h.NewValue,
+                    ChangedAt = DateTime.SpecifyKind(h.ChangedAt, DateTimeKind.Utc)
+                }).ToList()
+            };
+        }
     }
 }

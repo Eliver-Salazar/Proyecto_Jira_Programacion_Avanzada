@@ -1,125 +1,423 @@
 ﻿@model JiraClone_EF6.Web.ViewModels.Issues.IssueDetailsViewModel
-
-@{
-    ViewBag.Title = Model.IssueKey;
+@using System.Linq
+@using System.Globalization
+@functions {
+    string FieldLabel(string key)
+    {
+        switch (key)
+        {
+            case "Title": return "el título";
+            case "Description": return "la descripción";
+            case "DueDate": return "el vencimiento";
+            case "WorkflowStatusId": return "el estado";
+            case "AssigneeUserId": return "el responsable";
+            case "IssuePriorityId": return "la prioridad";
+            case "IssueTypeId": return "el tipo de tarea";
+            default: return "la tarea";
+        }
+    }
+    string DisplayValue(string key, string value)
+    {
+        if (String.IsNullOrWhiteSpace(value))
+        {
+            if (key == "AssigneeUserId") return "Sin asignar";
+            if (key == "DueDate") return "Sin fecha";
+            if (key == "Description") return "Sin descripción";
+            return "Sin valor";
+        }
+        DateTime date;
+        if (key == "DueDate" && DateTime.TryParseExact(value, "yyyy-MM-dd",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+            return date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        return value;
+    }
+    string Initials(string name)
+    {
+        var parts = (name ?? "").Split('@')[0].Split(new[] { ' ', '.', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "?";
+        return String.Concat(parts.Take(2).Select(x => StringInfo.GetNextTextElement(x))).ToUpperInvariant();
+    }
+    string Tone(string value)
+    {
+        switch ((value ?? "").Trim().ToUpperInvariant())
+        {
+            case "ALTA": case "CRÍTICA": case "URGENTE": return "jh-red";
+            case "FINALIZADA": case "BAJA": return "jh-green";
+            case "EN REVISIÓN": case "EN REVISION": return "jh-purple";
+            case "MEDIA": case "PENDIENTE": return "jh-amber";
+            default: return "jh-blue";
+        }
+    }
 }
+@{
+    ViewBag.Title = Model.IssueKey + " · " + Model.Title;
+    var route = new { projectId = Model.ProjectId, id = Model.IssueId };
+    var history = Model.History;
+}
+<style>
+    .jh {
+        max-width: 1180px;
+        margin: auto;
+        padding: 24px 12px;
+        color: #172b4d;
+        overflow-wrap: anywhere
+    }
 
-@* Razor codifica el texto ingresado por el usuario. *@
+        .jh .jh-box {
+            background: white;
+            border: 1px solid #dce3ed;
+            border-radius: 14px;
+            padding: clamp(16px,2vw,26px);
+            box-shadow: 0 2px 4px #172b4d06
+        }
 
-<div class="container py-4">
+    .jh-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) minmax(300px,32%);
+        gap: 20px;
+        align-items: start;
+        grid-template-rows: auto 1fr
+    }
+
+    .jh-side {
+        grid-column: 2;
+        grid-row: 1 / span 2
+    }
+
+    .jh h1 {
+        font-size: clamp(1.35rem,2.5vw,1.9rem);
+        font-weight: 750;
+        letter-spacing: -.025em;
+        margin: 14px 0
+    }
+
+    .jh h2 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin: 0 0 16px
+    }
+
+    .jh-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap
+    }
+
+    .jh-sub, .jh time, .jh dt {
+        color: #52647d;
+        font-size: .86rem
+    }
+
+    .jh-tag {
+        display: inline-block;
+        font-weight: 600;
+        font-size: .82rem;
+        padding: 4px 9px;
+        border-radius: 6px;
+        max-width: 100%
+    }
+
+    .jh-blue {
+        color: #104daa;
+        background: #e8f1ff
+    }
+
+    .jh-purple {
+        color: #5936a5;
+        background: #f0ebff
+    }
+
+    .jh-red {
+        color: #a62724;
+        background: #ffebe8
+    }
+
+    .jh-green {
+        color: #126444;
+        background: #def7ec
+    }
+
+    .jh-amber {
+        color: #805000;
+        background: #fff2cc
+    }
+
+    .jh-old {
+        background: #eff2f7;
+        color: #455572
+    }
+
+    .jh dl {
+        margin: 0
+    }
+
+    .jh dt {
+        font-weight: 500;
+        margin: 14px 0 3px
+    }
+
+    .jh dd {
+        margin: 0
+    }
+
+    .jh hr {
+        border-color: #acb9cf;
+        opacity: .45;
+        margin: 20px 0
+    }
+
+    .jh-text {
+        white-space: pre-wrap;
+        line-height: 1.6
+    }
+
+    .jh-log {
+        list-style: none;
+        margin: 0;
+        padding: 0
+    }
+
+        .jh-log li {
+            display: grid;
+            grid-template-columns: 36px minmax(0,1fr);
+            gap: 12px;
+            position: relative;
+            padding: 0 0 24px
+        }
+
+            .jh-log li:not(:last-child):before {
+                content: "";
+                position: absolute;
+                top: 36px;
+                bottom: 0;
+                left: 17px;
+                border-left: 2px solid #e3e9f3
+            }
+
+            .jh-log li:last-child {
+                padding-bottom: 0
+            }
+
+    .jh-initial {
+        background: #e9edff;
+        color: #3949a3;
+        font-size: .8rem;
+        font-weight: 700;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center
+    }
+
+    .jh time {
+        display: block;
+        margin: 3px 0 9px
+    }
+
+    .jh summary {
+        cursor: pointer;
+        color: #125ac5;
+        font-weight: 600
+    }
+
+    .jh details .jh-text {
+        padding: 12px;
+        background: #f5f7fb;
+        border-radius: 8px;
+        margin: 4px 0 12px
+    }
+
+    .jh :focus-visible {
+        outline: 3px solid #2169cd;
+        outline-offset: 3px
+    }
+
+    #actividad {
+        scroll-margin-top: 80px
+    }
+
+    @@media(max-width:850px) {
+        .jh-grid {
+            grid-template-columns: minmax(0,1fr)
+        }
+
+        .jh-side {
+            grid-column: 1;
+            grid-row: 2
+        }
+
+        .jh {
+            padding: 14px 4px
+        }
+    }
+</style>
+<div class="jh">
     @if (TempData["Success"] != null)
     {
         <div class="alert alert-success" role="status">@TempData["Success"]</div>
     }
-
     @if (TempData["Error"] != null)
     {
         <div class="alert alert-danger" role="alert">@TempData["Error"]</div>
     }
-
-    <p>
-        @Html.ActionLink("Volver a las tareas", "Index",
-                      new { projectId = Model.ProjectId }, null)
-    </p>
-
-    <div class="card">
-        <div class="card-body">
-            <span class="badge bg-primary">@Model.IssueKey</span>
-            <span class="badge bg-secondary">@Model.StatusName</span>
-
-            <h1 class="mt-3">@Model.Title</h1>
-            <p class="text-muted">@Model.ProjectKey · @Model.ProjectName</p>
-
+    <nav class="jh-row jh-sub mb-3" aria-label="Ruta de navegación">
+        @Html.ActionLink(Model.ProjectKey, "Details", "Projects", new { id = Model.ProjectId }, null)
+        / @Html.ActionLink("Tareas", "Index", new { projectId = Model.ProjectId }, null)
+        / <span aria-current="page">@Model.IssueKey</span>
+    </nav>
+    <div class="jh-grid">
+        <section class="jh-box">
+            <div class="jh-row">
+                <strong class="text-primary">@Model.IssueKey</strong>
+                <span class="jh-tag @Tone(Model.StatusName)">@Model.StatusName</span>
+                <span class="jh-sub">@Model.ProjectName</span>
+            </div>
+            <h1>@Model.Title</h1>
+            <div class="jh-row">
+                @if (Model.CanWrite)
+                {
+                    @Html.ActionLink("Editar tarea", "Edit", "Issues", route, new { @class = "btn btn-primary btn-sm" })
+                }
+                @Html.ActionLink("Ver comentarios", "Index", "IssueComments", new { projectId = Model.ProjectId, issueId = Model.IssueId }, new { @class = "btn btn-outline-primary btn-sm" })
+                @Html.ActionLink("Colaboración", "Index", "Collaboration", new { projectId = Model.ProjectId, issueId = Model.IssueId }, new { @class = "btn btn-outline-primary btn-sm" })
+                <a href="#actividad" class="small">Ver actividad</a>
+            </div>
+            <hr />
+            <h2>Descripción</h2>
+            <div class="jh-text">@DisplayValue("Description", Model.Description)</div>
+        </section>
+        <aside class="jh-box jh-side">
+            <h2>Detalles de la tarea</h2>
             @if (Model.CanWrite)
             {
-                @Html.ActionLink("Editar tarea", "Edit", "Issues",
-                         new { projectId = Model.ProjectId, id = Model.IssueId },
-                         new { @class = "btn btn-primary mb-3 me-2" })
-            }
-
-            @* Abre los comentarios de esta tarea dentro de su proyecto. *@
-            @Html.ActionLink("Ver comentarios", "Index", "IssueComments",
-                          new { projectId = Model.ProjectId, issueId = Model.IssueId },
-                          new { @class = "btn btn-outline-primary mb-3" })
-
-            @Html.ActionLink("Colaboración", "Index", "Collaboration",
-                          new { projectId = Model.ProjectId, issueId = Model.IssueId },
-                          new { @class = "btn btn-outline-primary mb-3" })
-
-            @if (!string.IsNullOrEmpty(Model.Description))
-            {
-                <div class="mb-4" style="white-space: pre-wrap;">@Model.Description</div>
-            }
-
-            <dl class="row mt-4">
-                <dt class="col-sm-3">Tipo</dt>
-                <dd class="col-sm-9">@Model.TypeName</dd>
-
-                <dt class="col-sm-3">Prioridad</dt>
-                <dd class="col-sm-9">@Model.PriorityName</dd>
-
-                <dt class="col-sm-3">Estado</dt>
-                <dd class="col-sm-9">@Model.StatusName</dd>
-
-                <dt class="col-sm-3">Creada por</dt>
-                <dd class="col-sm-9">@Model.ReporterName</dd>
-
-                <dt class="col-sm-3">Responsable</dt>
-                <dd class="col-sm-9">@Model.AssigneeName</dd>
-
-                <dt class="col-sm-3">Vencimiento</dt>
-                <dd class="col-sm-9">
-                    @(Model.DueDate.HasValue ? Model.DueDate.Value.ToString("yyyy-MM-dd") : "Sin fecha")
-                </dd>
-
-                <dt class="col-sm-3">Creada (UTC)</dt>
-                <dd class="col-sm-9">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
-
-                @if (Model.UpdatedAt.HasValue)
+                if (Model.Transitions.Any())
                 {
-                    <dt class="col-sm-3">Actualizada (UTC)</dt>
-                    <dd class="col-sm-9">@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm")</dd>
-                }
-
-                @if (Model.CompletedAt.HasValue)
-                {
-                    <dt class="col-sm-3">Finalizada (UTC)</dt>
-                    <dd class="col-sm-9">@Model.CompletedAt.Value.ToString("yyyy-MM-dd HH:mm")</dd>
-                }
-            </dl>
-        </div>
-    </div>
-
-    @* El formulario se muestra a quienes tienen permiso de escritura.
-        El servicio vuelve a comprobar el permiso al procesar el cambio. *@
-    @if (Model.CanWrite)
-    {
-        <div class="card mt-4">
-            <div class="card-body">
-                <h2 class="h5">Cambiar estado</h2>
-
-                @if (Model.Transitions.Any())
-                {
-                    using (Html.BeginForm("ChangeStatus", "Issues",
-                        new { projectId = Model.ProjectId, id = Model.IssueId },
-                        FormMethod.Post))
+                    using (Html.BeginForm("ChangeStatus", "Issues", route, FormMethod.Post))
                     {
                         @Html.AntiForgeryToken()
-
-                        <div class="d-flex gap-2">
+                        <label for="newStatusId" class="jh-sub mb-1">Cambiar estado</label>
+                        <div class="d-flex gap-2 align-items-center">
                             @Html.DropDownList("newStatusId", Model.Transitions,
-                                          "Seleccione...", new { @class = "form-select w-auto" })
-                            <button type="submit" class="btn btn-primary">Cambiar</button>
+                                    "Elegí un estado",
+                                    new
+                                    {
+                                        @class = "form-select flex-grow-1",
+                                        required = "required",
+                                        style = "min-width:0; flex:1;"
+                                    })
+
+                            <button type="submit"
+                                    class="btn btn-primary flex-shrink-0 text-nowrap px-3">
+                                Cambiar
+                            </button>
                         </div>
                     }
                 }
                 else
                 {
-                    <p class="text-muted mb-0">
-                        No hay transiciones configuradas desde el estado actual.
-                    </p>
+                    <p class="jh-sub">No hay transiciones disponibles desde este estado.</p>
                 }
-            </div>
-        </div>
-    }
+            }
+            <dl>
+                <dt>Tipo</dt>
+                <dd>@Model.TypeName</dd>
+                <dt>Prioridad</dt>
+                <dd><span class="jh-tag @Tone(Model.PriorityName)">@Model.PriorityName</span></dd>
+                <dt>Responsable</dt>
+                <dd>@Model.AssigneeName</dd>
+                <dt>Creada por</dt>
+                <dd>@Model.ReporterName</dd>
+                <dt>Vencimiento</dt>
+                <dd>@(Model.DueDate.HasValue ? Model.DueDate.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : "Sin fecha")</dd>
+                <dt>Creada (UTC)</dt>
+                <dd>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+                @if (Model.UpdatedAt.HasValue)
+                {
+                    <dt>Actualizada (UTC)</dt>
+                    <dd>@Model.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm")</dd>
+                }
+                @if (Model.CompletedAt.HasValue)
+                {
+                    <dt>Finalizada (UTC)</dt>
+                    <dd>@Model.CompletedAt.Value.ToString("dd/MM/yyyy HH:mm")</dd>
+                }
+            </dl>
+        </aside>
+        <section id="actividad" class="jh-box" tabindex="-1" aria-labelledby="jh-heading">
+            <h2 id="jh-heading">Actividad</h2>
+            @if (!history.Items.Any())
+            {
+                <p class="jh-sub mb-0">Todavía no hay cambios registrados en esta tarea.</p>
+            }
+            <ol class="jh-log">
+                @foreach (var item in history.Items)
+                {
+                    var before = DisplayValue(item.FieldName, item.OldValue);
+                    var after = DisplayValue(item.FieldName, item.NewValue);
+                    var tone = item.FieldName == "WorkflowStatusId" || item.FieldName == "IssuePriorityId" ? Tone(after) : "jh-blue";
+                    <li>
+                        <span class="jh-initial" aria-hidden="true">@Initials(item.ActorName)</span>
+                        <div>
+                            <strong>@item.ActorName</strong> cambió @FieldLabel(item.FieldName)
+                            <time datetime="@item.ChangedAt.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)">@item.ChangedAt.ToString("dd/MM/yyyy HH:mm") UTC</time>
+                            @if (item.FieldName == "Description" || before.Length > 65 || after.Length > 65)
+                            {
+                                <details>
+                                    <summary>Ver cambios</summary>
+                                    <div class="jh-sub mt-2">Antes</div><div class="jh-text">@before</div>
+                                    <div class="jh-sub">Después</div><div class="jh-text">@after</div>
+                                </details>
+                            }
+                            else
+                            {
+                                <div class="jh-row">
+                                    <span class="jh-tag jh-old"><span class="visually-hidden">Antes </span>@before</span>
+                                    <span aria-hidden="true">→</span>
+                                    <span class="jh-tag @tone"><span class="visually-hidden">Después </span>@after</span>
+                                </div>
+                            }
+                        </div>
+                    </li>
+                }
+            </ol>
+            @if (history.Page > 1 || history.HasNextPage)
+            {
+                <nav class="jh-row mt-4" aria-label="Páginas de actividad">
+                    @if (history.Page > 1)
+                    {
+                        <a href="@(Url.Action("Details", new { projectId = Model.ProjectId, id = Model.IssueId, historyPage = history.Page - 1 }) + "#actividad")">Más recientes</a>
+                    }
+                    <span class="jh-sub">Página @history.Page</span>
+                    @if (history.HasNextPage)
+                    {
+                        <a href="@(Url.Action("Details", new { projectId = Model.ProjectId, id = Model.IssueId, historyPage = history.Page + 1 }) + "#actividad")">Más antiguos</a>
+                    }
+                </nav>
+            }
+        </section>
+    </div>
 </div>
+@section scripts {
+    <script>(function () {
+    if (!window.Intl || !Intl.RelativeTimeFormat) return;
+    var fmt = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+    var clocks = document.querySelectorAll('.jh-log time');
+    function refresh() {
+        clocks.forEach(function (time) {
+            var date = new Date(time.dateTime);
+            if (isNaN(date.getTime())) return;
+            var seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+            var exact = date.toLocaleString('es-CR', {dateStyle:'medium',timeStyle:'short'});
+            time.title = exact;
+            time.setAttribute('aria-label',exact);
+            time.textContent = seconds < 60 ? 'Hace un momento' :
+                seconds < 3600 ? fmt.format(-Math.floor(seconds/60),'minute') :
+                seconds < 86400 ? fmt.format(-Math.floor(seconds/3600),'hour') : exact;
+        });
+    }
+    refresh();
+    if (clocks.length) setInterval(refresh,60000);
+})();</script>
+}

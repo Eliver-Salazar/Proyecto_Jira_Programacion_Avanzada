@@ -59,6 +59,7 @@
     <Compile Include="Interfaces\IProjectMemberRepository.cs" />
     <Compile Include="Models\BoardCardSummary.cs" />
     <Compile Include="Models\IssueDetails.cs" />
+    <Compile Include="Models\IssueHistoryRow.cs" />
     <Compile Include="Models\IssueSummary.cs" />
     <Compile Include="Models\LookupItem.cs" />
     <Compile Include="Models\NewIssueData.cs" />
