@@ -286,6 +286,120 @@ namespace JiraClone_EF6.Infrastructure.Repositories
             }
         }
 
+        // El servicio entrega el identificador obtenido de Identity.
+        public async Task<UpdateIssueData> GetForEditAsync(
+            int projectId, long issueId, string actorUserId)
+        {
+            if (string.IsNullOrWhiteSpace(actorUserId))
+                throw new UnauthorizedAccessException();
+
+            return await _context.Issues.AsNoTracking()
+                .Where(i => i.ProjectId == projectId && i.IssueId == issueId
+                    && i.Projects.IsActive
+                    && (i.Projects.OwnerUserId == actorUserId
+                        || i.Projects.ProjectMembers.Any(m => m.UserId == actorUserId
+                            && (m.ProjectRole == "ADMIN" || m.ProjectRole == "MEMBER"))))
+                .Select(i => new UpdateIssueData
+                {
+                    ProjectId = i.ProjectId,
+                    IssueId = i.IssueId,
+                    Title = i.Title,
+                    Description = i.Description,
+                    IssueTypeId = i.IssueTypeId,
+                    IssuePriorityId = i.IssuePriorityId,
+                    AssigneeUserId = i.AssigneeUserId,
+                    DueDate = i.DueDate,
+                    RowVersion = i.RowVersion
+                })
+                .SingleOrDefaultAsync();
+        }
+
+        // El EDMX marca RowVersion como calculada. Compararla en el UPDATE
+        // evita la ventana entre leer la versión y guardar los cambios.
+        public async Task<bool> UpdateAsync(UpdateIssueData data)
+        {
+            if (data == null)
+                throw new ArgumentNullException(nameof(data));
+            if (string.IsNullOrWhiteSpace(data.UpdatedByUserId))
+                throw new UnauthorizedAccessException();
+            if (data.ProjectId <= 0 || data.IssueId <= 0)
+                throw new IssueNotFoundException();
+            if (data.RowVersion == null || data.RowVersion.Length != 8)
+                throw new IssueRuleException("Volvé a abrir la tarea para obtener su versión actual.");
+
+            var title = (data.Title ?? "").Trim();
+            if (title.Length == 0 || title.Length > 250)
+                throw new IssueRuleException("El título debe tener entre 1 y 250 caracteres.");
+            var description = string.IsNullOrWhiteSpace(data.Description)
+                ? null : data.Description.Trim();
+            if (description != null && description.Length > 4000)
+                throw new IssueRuleException("La descripción admite hasta 4000 caracteres.");
+            var assignee = string.IsNullOrWhiteSpace(data.AssigneeUserId)
+                ? null : data.AssigneeUserId.Trim();
+            if (assignee != null && assignee.Length > 128)
+                throw new IssueRuleException("El responsable no es válido.");
+
+            using (var tx = _context.Database.BeginTransaction(IsolationLevel.Serializable))
+            {
+                var actor = data.UpdatedByUserId;
+                var allowed = await _context.Projects.AnyAsync(p =>
+                    p.ProjectId == data.ProjectId && p.IsActive &&
+                    (p.OwnerUserId == actor || p.ProjectMembers.Any(m =>
+                        m.UserId == actor && (m.ProjectRole == "ADMIN" || m.ProjectRole == "MEMBER"))));
+                if (!allowed)
+                    throw new UnauthorizedAccessException();
+
+                if (!await _context.IssueTypes.AnyAsync(t =>
+                    t.IssueTypeId == data.IssueTypeId && t.IsActive))
+                    throw new IssueRuleException("Seleccioná un tipo de tarea activo.");
+
+                if (!await _context.IssuePriorities.AnyAsync(p =>
+                    p.IssuePriorityId == data.IssuePriorityId && p.IsActive))
+                    throw new IssueRuleException("Seleccioná una prioridad activa.");
+
+                if (assignee != null && !await _context.ProjectMembers.AnyAsync(m =>
+                    m.ProjectId == data.ProjectId && m.UserId == assignee))
+                    throw new IssueRuleException("El responsable debe pertenecer al proyecto.");
+
+                const string sql = @"
+                    UPDATE dbo.Issues
+                    SET Title = @Title, Description = @Description,
+                        IssueTypeId = @TypeId, IssuePriorityId = @PriorityId,
+                        AssigneeUserId = @Assignee, DueDate = @DueDate,
+                        UpdatedAt = SYSUTCDATETIME()
+                    WHERE ProjectId = @ProjectId AND IssueId = @IssueId
+                      AND RowVersion = @OriginalVersion;
+                    SELECT @@ROWCOUNT;";
+
+                var rows = await _context.Database.SqlQuery<int>(sql,
+                    new SqlParameter("@Title", SqlDbType.NVarChar, 250) { Value = title },
+                    new SqlParameter("@Description", SqlDbType.NVarChar, -1)
+                    { Value = (object)description ?? DBNull.Value },
+                    new SqlParameter("@TypeId", SqlDbType.Int) { Value = data.IssueTypeId },
+                    new SqlParameter("@PriorityId", SqlDbType.Int) { Value = data.IssuePriorityId },
+                    new SqlParameter("@Assignee", SqlDbType.NVarChar, 128)
+                    { Value = (object)assignee ?? DBNull.Value },
+                    new SqlParameter("@DueDate", SqlDbType.Date)
+                    { Value = (object)data.DueDate ?? DBNull.Value },
+                    new SqlParameter("@ProjectId", SqlDbType.Int) { Value = data.ProjectId },
+                    new SqlParameter("@IssueId", SqlDbType.BigInt) { Value = data.IssueId },
+                    new SqlParameter("@OriginalVersion", SqlDbType.Binary, 8)
+                    { Value = data.RowVersion }).SingleAsync();
+
+                if (rows == 0)
+                {
+                    if (!await _context.Issues.AnyAsync(i =>
+                        i.ProjectId == data.ProjectId && i.IssueId == data.IssueId))
+                        throw new IssueNotFoundException();
+
+                    return false;
+                }
+
+                tx.Commit();
+                return true;
+            }
+        }
+
         private static string BuildKey(string projectKey, int issueNumber)
         {
             return projectKey + "-" + issueNumber;
