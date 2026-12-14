@@ -48,6 +48,15 @@ namespace JiraClone_EF6.Web
                 .As<IProjectService>()
                 .InstancePerRequest();
 
+            // Administración de miembros por proyecto.
+            builder.RegisterType<ProjectMemberRepository>()
+                .As<IProjectMemberRepository>()
+                .InstancePerRequest();
+
+            builder.RegisterType<ProjectMemberService>()
+                .As<IProjectMemberService>()
+                .InstancePerRequest();
+
             // Repositorio y servicio de tableros.
             builder.RegisterType<BoardRepository>()
                 .As<IBoardRepository>()

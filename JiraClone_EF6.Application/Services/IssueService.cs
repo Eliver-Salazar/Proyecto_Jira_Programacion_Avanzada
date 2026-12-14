@@ -287,8 +287,10 @@ namespace JiraClone_EF6.Application.Services
                     "No tiene acceso a este proyecto.");
             }
 
-            var canWrite = await _accessService.CanWriteAsync(
-                projectId, userId);
+            // El listado y el formulario de alta comparten el permiso de creación.
+            // La edición y el cambio de estado conservan sus propios permisos.
+            var canWrite = await _accessService.CanWriteAsync(projectId, userId)
+                && await _issueRepository.IsIssueCreationAllowedAsync(projectId);
             var types = await _catalogRepository.GetIssueTypesAsync();
             var priorities = await _catalogRepository.GetPrioritiesAsync();
             var statuses = await _catalogRepository.GetStatusesAsync();

@@ -1,0 +1,223 @@
+﻿@model JiraClone_EF6.Web.ViewModels.Projects.ProjectMembersViewModel
+@using System
+@using System.Linq
+@using Microsoft.AspNet.Identity
+@{
+    ViewBag.Title = "Miembros · " + Model.ProjectKey;
+    var actor = User.Identity.GetUserId();
+    var labels = new[] { "Administración", "Miembros", "Solo lectura" };
+    var roles = new[] { "ADMIN", "MEMBER", "VIEWER" };
+    var options = roles.Select((r, i) => new SelectListItem { Value = r, Text = labels[i] }).ToList();
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+}
+<style>
+    .pm {max-width:1180px;margin:auto;color:#172b4d;--line:#dfe5ef}
+    .pm nav,.pm small,.pm .hint{color:#52637d;font-size:.875rem}
+    .pm nav a{text-decoration:none}
+    .pm nav a:hover{text-decoration:underline}
+    .pm h1{font-size:clamp(1.55rem,3vw,2rem);font-weight:700;letter-spacing:-.03em;margin:18px 0 4px}
+    .pm h2{font-size:1.05rem;font-weight:650;margin:0}
+    .pm .panel,.pm .stats>div{border:1px solid var(--line);background:white;border-radius:14px;box-shadow:0 3px 9px #172b4d05}
+    .pm .panel{margin-top:18px;padding:20px}
+    .pm .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+    .pm .stats>div{padding:15px 18px;display:grid;gap:4px}
+    .pm .stats strong{font-size:1.65rem;line-height:1.2}
+    .pm .blue{background:#e4efff;color:#074eaf}
+    .pm .violet{background:#f0ebff;color:#5934a2}
+    .pm .slate{background:#edf1f7;color:#394d69}
+    .pm .pill{border-radius:6px;padding:4px 9px;font-weight:600;font-size:.8rem;white-space:nowrap}
+    .pm .pm-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(165px,1fr) auto;gap:12px;align-items:start}
+    .pm label{font-size:.85rem;font-weight:600;margin-bottom:5px}
+    .pm .pm-add button{margin-top:calc(1.275rem + 5px)}
+    .pm .btn-primary{background:#075fc8;border-color:#075fc8}
+    .pm .btn-primary:hover{background:#064da1}
+    .pm .tools,.pm .actions,.pm .person,.pm .edit{display:flex;align-items:center;gap:10px}
+    .pm .tools,.pm .actions{flex-wrap:wrap}
+    .pm .tools{justify-content:space-between}
+    .pm .tools input{max-width:310px}
+    .pm .entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:18px;border-top:1px solid var(--line);padding:17px 0}
+    .pm .entry:last-child{padding-bottom:0}
+    .pm .entry[hidden]{display:none}
+    .pm .avatar{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;font-weight:700}
+    .pm .identity{min-width:0;overflow-wrap:anywhere}
+    .pm small{display:block}
+    .pm .actions form{margin:0}
+    .pm .actions select{width:auto}
+    .pm input,.pm select{max-width:100%}
+    .pm dialog{border:0;border-radius:16px;width:min(420px,92vw);padding:26px;color:#172b4d;overflow-wrap:anywhere}
+    .pm dialog::backdrop{background:#14264280}
+    @@media(max-width:1100px){
+        .pm .entry{grid-template-columns:minmax(0,1fr) auto}
+        .pm .actions{grid-column:1/-1}
+        .pm .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @@media(max-width:800px){
+        .pm .pm-add,.pm .entry{grid-template-columns:minmax(0,1fr);justify-items:start;gap:10px}
+        .pm .pm-add>*{width:100%}
+        .pm .pm-add button{margin:0}
+        .pm .panel,.pm .stats>div{padding:13px}
+        .pm .edit{flex-wrap:wrap}
+        .pm .tools input{max-width:none}
+    }
+</style>
+<div class="pm" id="pm-root">
+    <nav aria-label="Ruta del proyecto">
+        @Html.ActionLink("Mis proyectos", "Index", "Projects")
+        / @Html.ActionLink(Model.ProjectKey, "Details", "Projects", new { id = Model.ProjectId }, null)
+        / <span aria-current="page">Miembros</span>
+    </nav>
+    <h1>Miembros del proyecto</h1>
+    <div class="hint text-break">@Model.Name</div>
+    @if (!string.IsNullOrEmpty(success))
+    {
+        <div role="status" class="alert alert-success mt-3">@success</div>
+    }
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div role="alert" class="alert alert-danger mt-3">@error</div>
+    }
+    <div class="stats">
+        <div><small>Total de integrantes</small><strong>@Model.Members.Count</strong></div>
+        @for (int i = 0; i < roles.Length; i++)
+        {
+            var count = Model.Members.Count(x => x.ProjectRole == roles[i]);
+            <div><small>@labels[i]</small><strong>@count</strong></div>
+        }
+    </div>
+    <section class="panel" aria-labelledby="pm-add-title">
+        <h2 id="pm-add-title">Agregar integrante</h2>
+        <p class="hint mt-2">Usá el correo de una cuenta registrada. El acceso se concede de inmediato.</p>
+        <form class="pm-add" method="post" action="@Url.Action("Add", "ProjectMembers")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+            <div>
+                @Html.LabelFor(m => m.NewMember.Email)
+                @Html.TextBoxFor(m => m.NewMember.Email, new { @class = "form-control", type = "email", maxlength = 256, required = "required", autocomplete = "off" })
+                @Html.ValidationMessageFor(m => m.NewMember.Email, "", new { @class = "text-danger small" })
+            </div>
+            <div>
+                @Html.LabelFor(m => m.NewMember.ProjectRole)
+                @Html.DropDownListFor(m => m.NewMember.ProjectRole, options, new { @class = "form-select" })
+                @Html.ValidationMessageFor(m => m.NewMember.ProjectRole, "", new { @class = "text-danger small" })
+            </div>
+            <button class="btn btn-primary" type="submit">Agregar integrante</button>
+        </form>
+        @Html.ValidationSummary(true, "", new { @class = "text-danger mt-2", role = "alert" })
+        <small class="mt-3">Administración permite gestionar el equipo. Los miembros pueden trabajar en tareas. Solo lectura permite consultar el proyecto.</small>
+    </section>
+    <section class="panel" aria-labelledby="pm-list">
+        <div class="tools">
+            <h2 id="pm-list">Equipo</h2>
+            <input id="pm-search" class="form-control" type="search" aria-label="Buscar por usuario, correo o rol" placeholder="Buscar por usuario, correo o rol" />
+        </div>
+        <small id="pm-results" class="my-2" role="status"></small>
+        @if (Model.Members.Count == 0)
+        {
+            <p>Este proyecto aún no tiene integrantes. Agregá una cuenta registrada arriba.</p>
+        }
+        @foreach (var member in Model.Members)
+        {
+            var display = string.IsNullOrWhiteSpace(member.UserName) ? member.Email : member.UserName;
+            var parts = (display ?? "").Split('@')[0].Split(new[] { '.', '-', '_', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var initials = parts.Length == 0 ? "?" : string.Concat(parts.Take(2).Select(x => x.Substring(0, 1))).ToUpperInvariant();
+            var style = member.ProjectRole == "ADMIN" ? "violet" : member.ProjectRole == "MEMBER" ? "blue" : "slate";
+            var roleLabel = member.ProjectRole == "ADMIN" ? "Administración" : member.ProjectRole == "MEMBER" ? "Miembro" : "Solo lectura";
+            var self = member.UserId == actor;
+            var searchable = string.Join(" ", display, member.Email, member.ProjectRole, roleLabel, member.IsOwner ? "Propietario" : "");
+            <article class="entry" data-search="@searchable">
+                <div class="person">
+                    <span class="avatar @style" aria-hidden="true">@initials</span>
+                    <div class="identity">
+                        <strong>@display</strong> @(self ? "(vos)" : "")
+                        @if (member.Email != display)
+                        {
+                            <small>@member.Email</small>
+                        }
+                        <small>Desde el @member.JoinedAt.ToString("dd/MM/yyyy") · UTC</small>
+                    </div>
+                </div>
+                <span class="pill @style">@roleLabel</span>
+                <div class="actions">
+                    @if (member.IsOwner || self)
+                    {
+                        <small>@(member.IsOwner ? "Propietario" : "Tu cuenta")</small>
+                    }
+                    else
+                    {
+                        <form method="post" class="edit" action="@Url.Action("UpdateRole", "ProjectMembers")">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                            <input type="hidden" name="projectMemberId" value="@member.ProjectMemberId" />
+                            @Html.DropDownList("projectRole", new SelectList(options, "Value", "Text", member.ProjectRole), new { id = "pm-role-" + member.ProjectMemberId, @class = "form-select form-select-sm", aria_label = "Rol de " + display })
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Guardar</button>
+                        </form>
+                        <form method="post" class="pm-remove" data-name="@display" action="@Url.Action("Remove", "ProjectMembers")">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                            <input type="hidden" name="projectMemberId" value="@member.ProjectMemberId" />
+                            <button class="btn btn-sm btn-outline-danger" type="submit" disabled>Retirar</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+        <noscript>Activá JavaScript para buscar o confirmar el retiro de integrantes.</noscript>
+    </section>
+    <dialog id="pm-confirm" aria-labelledby="pm-title" aria-describedby="pm-message">
+        <h2 id="pm-title">Retirar integrante</h2>
+        <p id="pm-message" class="my-3"></p>
+        <div class="d-flex justify-content-end gap-2">
+            <button id="pm-cancel" class="btn btn-light" type="button" autofocus>Cancelar</button>
+            <button id="pm-accept" class="btn btn-danger" type="button">Retirar</button>
+        </div>
+    </dialog>
+</div>
+@section scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+    <script>
+    (function () {
+        const root = document.getElementById("pm-root");
+        const search = root.querySelector("#pm-search");
+        const entries = Array.from(root.querySelectorAll(".entry"));
+        const normalize = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        function filter() {
+            const term = normalize(search.value);
+            let visible = 0;
+            entries.forEach(row => {
+                row.hidden = !normalize(row.dataset.search).includes(term);
+                if (!row.hidden) visible++;
+            });
+            root.querySelector("#pm-results").textContent = term
+                ? (visible ? visible + " de " + entries.length + " integrantes" : "Sin coincidencias. Probá con otro nombre o rol.")
+                : "";
+        }
+        search.addEventListener("input", filter);
+        filter();
+        const dialog = root.querySelector("#pm-confirm");
+        let pending = null;
+        root.querySelectorAll(".pm-remove").forEach(form => {
+            form.addEventListener("submit", event => {
+                event.preventDefault();
+                const message = "¿Querés retirar a " + form.dataset.name + " de este proyecto? Su cuenta seguirá activa.";
+                if (typeof dialog.showModal !== "function") {
+                    if (window.confirm(message)) form.submit();
+                    return;
+                }
+                pending = form;
+                root.querySelector("#pm-message").textContent = message;
+                dialog.showModal();
+            });
+            form.querySelector("button").disabled = false;
+        });
+        root.querySelector("#pm-cancel").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("close", () => { pending = null; });
+        root.querySelector("#pm-accept").addEventListener("click", () => {
+            const form = pending;
+            pending = null;
+            dialog.close();
+            if (form) form.submit();
+        });
+    })();
+    </script>
+}
