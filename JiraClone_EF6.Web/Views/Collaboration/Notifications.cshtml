@@ -1,13 +1,57 @@
 ﻿@model List<JiraClone_EF6.Domain.Models.CollaborationItem>
-@{ ViewBag.Title="Mis notificaciones"; int page=ViewBag.Page; }
-<h2>Mis notificaciones</h2>
-@foreach(var item in Model){
-<p>@item.Date.ToString("yyyy-MM-dd HH:mm") — @item.Text — @(item.Selected ? "Leída" : "Nueva")</p>
-if(!item.Selected){using(Html.BeginForm("MarkRead","Collaboration",FormMethod.Post)){
-@Html.AntiForgeryToken()
-@Html.Hidden("id",item.Id)
-<button class="btn btn-default">Marcar como leída</button>
-}}}
-@if(Model.Count==0){<p>No hay notificaciones en esta página.</p>}
-@if(page>1){@Html.ActionLink("Anterior","Notifications",new {page=page-1})}
-@if(Model.Count==20){@Html.ActionLink("Siguiente","Notifications",new {page=page+1})}
+@{
+    ViewBag.Title = "Mis notificaciones";
+    int page = ViewBag.Page;
+    bool more = ViewBag.HasNext;
+}
+<section class="jx-inbox" aria-labelledby="jx-inbox-title">
+    <h1 id="jx-inbox-title">Mis notificaciones</h1>
+    <p class="text-muted">Comentarios, asignaciones y cambios en tus tareas.</p>
+    @if (TempData["NoticeRead"] != null)
+    {
+        <div class="alert alert-success" role="status">@TempData["NoticeRead"]</div>
+    }
+    @if (Model.Count == 0)
+    {
+        <div class="jx-note"><p class="mb-0">Todavía no tenés notificaciones. Cuando haya novedades, aparecerán acá.</p></div>
+    }
+    @foreach (var item in Model)
+    {
+        <article class="jx-note @(item.Selected ? "" : "jx-new")">
+            <div>
+                <span class="jx-label">@(item.Selected ? "Leída" : "Nueva")</span>
+                <time datetime="@item.Date.ToString("yyyy-MM-ddTHH:mm:ssZ")">@item.Date.ToString("dd/MM/yyyy HH:mm") UTC</time>
+                <h2>@item.NoticeTitle</h2>
+                <p>@item.Text</p>
+                @if (item.ProjectId.HasValue && item.IssueId.HasValue)
+                {
+                    @Html.ActionLink("Abrir " + item.IssueKey, "Details", "Issues", new { id = item.IssueId, projectId = item.ProjectId }, null)
+                }
+            </div>
+            @if (!item.Selected)
+            {
+                using (Html.BeginForm("MarkRead", "Collaboration", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="page" value="@page" />
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <button class="btn btn-sm btn-outline-primary" type="submit">Marcar como leída</button>
+                }
+            }
+        </article>
+    }
+    @if (page > 1 || more)
+    {
+        <nav class="d-flex gap-3 mt-3" aria-label="Páginas de notificaciones">
+            @if (page > 1)
+            {
+                @Html.ActionLink("Anterior", "Notifications", new { page = page - 1 })
+            }
+            <span>Página @page</span>
+            @if (more)
+            {
+                @Html.ActionLink("Siguiente", "Notifications", new { page = page + 1 })
+            }
+        </nav>
+    }
+</section>

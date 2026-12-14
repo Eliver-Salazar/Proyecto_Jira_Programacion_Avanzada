@@ -13,6 +13,7 @@ namespace JiraClone_EF6.Domain.Interfaces
         Task FollowAsync(long issueId, string userId, bool remove);
         Task LogAsync(long issueId, string userId, int minutes, string text, System.DateTime date);
         Task<List<CollaborationItem>> NotificationsAsync(string userId, int skip);
+        Task<int> UnreadCountAsync(string userId);
         Task MarkReadAsync(string userId, long id);
     }
 }

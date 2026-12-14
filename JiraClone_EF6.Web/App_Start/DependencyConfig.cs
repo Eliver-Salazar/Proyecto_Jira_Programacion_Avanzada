@@ -27,6 +27,9 @@ namespace JiraClone_EF6.Web
                 .AsSelf()
                 .InstancePerRequest();
 
+            builder.RegisterType<DashboardRepository>().As<IDashboardRepository>().InstancePerRequest();
+            builder.RegisterType<DashboardService>().As<IDashboardService>().InstancePerRequest();
+
             // Repositorio de consultas de proyectos.
             builder.RegisterType<ProjectRepository>()
                 .As<IProjectRepository>()

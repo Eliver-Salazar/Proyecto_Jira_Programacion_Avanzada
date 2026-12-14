@@ -4,65 +4,149 @@
     ViewBag.Title = "Mis proyectos";
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>Mis proyectos</h1>
-        @Html.ActionLink("Crear proyecto", "Create", null,
-                 new { @class = "btn btn-primary" })
-    </div>
+<style>
+    .p12 {
+        max-width: 1240px;
+        margin: auto;
+        color: #19294a
+    }
 
-    @* Solo se reciben proyectos accesibles para el usuario actual. *@
+        .p12 h1 {
+            font-size: clamp(1.6rem,3vw,2rem);
+            font-weight: 750;
+            margin: 0
+        }
+
+    .p12-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(min(100%,300px),1fr));
+        gap: 16px
+    }
+
+    .p12-card {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: 16px;
+        background: white;
+        padding: 22px;
+        border: 1px solid #dae1ec;
+        border-radius: 14px;
+        color: inherit;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+        min-width: 0
+    }
+
+        .p12-card:hover, .p12-card:focus-visible {
+            border-color: #4263da;
+            box-shadow: 0 5px 16px #19294a10;
+            color: #173da9
+        }
+
+        .p12-card strong {
+            font-size: 1.14rem;
+            line-height: 1.35
+        }
+
+        .p12-card span {
+            margin-top: auto;
+            color: #244ed1;
+            font-weight: 600;
+            font-size: .9rem
+        }
+
+        .p12-card b {
+            background: #eaf0ff;
+            color: #2547ad;
+            font-size: .8rem;
+            letter-spacing: .04em;
+            padding: 5px 10px;
+            border-radius: 6px
+        }
+
+        .p12-card[hidden] {
+            display: none
+        }
+
+    .p12 input {
+        max-width: 28rem;
+        width: 100%
+    }
+</style>
+<section class="p12" aria-labelledby="p12-title">
+    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+        <h1 id="p12-title">Mis proyectos</h1>
+        @Html.ActionLink("Crear proyecto", "Create", null, new { @class = "btn btn-primary" })
+    </div>
     @if (Model.Projects.Count == 0)
     {
-        <div class="alert alert-info">
-            No hay proyectos para mostrar en esta página.
-        </div>
+        <p class="bg-white border rounded p-4">@(Model.Page > 1 ? "No hay proyectos en esta página. Volvé a la anterior." : "Todavía no tenés proyectos. Creá uno o pedile acceso al equipo.")</p>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>Clave</th>
-                        <th>Nombre</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var project in Model.Projects)
-                    {
-                        <tr>
-                            <td>@project.ProjectKey</td>
-                            <td>@project.Name</td>
-                            <td>
-                                @Html.ActionLink("Ver detalle", "Details",
-                                         new { id = project.ProjectId },
-                                         new { @class = "btn btn-outline-primary btn-sm" })
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <input id="p12-filter" type="search" class="form-control" placeholder="Buscar por nombre o clave en esta página" aria-label="Buscar por nombre o clave en esta página" />
+            <small class="text-muted" id="p12-count" role="status"></small>
+        </div>
+        <div class="p12-grid">
+            @foreach (var project in Model.Projects)
+            {
+                <a class="p12-card" href="@Url.Action("Details", "Projects", new { id = project.ProjectId })">
+                    <b>@project.ProjectKey</b>
+                    <strong>@project.Name</strong>
+                    <span>Abrir proyecto <i aria-hidden="true">→</i></span>
+                </a>
+            }
+        </div>
+        <div id="p12-empty" class="bg-white p-4 border rounded" hidden>
+            Sin coincidencias en esta página.
+            <button type="button" class="btn btn-link" id="p12-clear">Limpiar búsqueda</button>
         </div>
     }
+    @if (Model.Page > 1 || Model.HasNextPage)
+    {
+        <div class="d-flex flex-wrap mt-4 gap-3 align-items-center">
+            @if (Model.Page > 1)
+            {
+                @Html.ActionLink("Anterior", "Index",
+                              new { page = Model.Page - 1 },
+                              new { @class = "btn btn-outline-secondary" })
+            }
 
-    @* La paginación evita cargar todos los proyectos en una solicitud. *@
-    <div class="d-flex gap-3 align-items-center">
-        @if (Model.Page > 1)
-        {
-            @Html.ActionLink("Anterior", "Index",
-                     new { page = Model.Page - 1 },
-                     new { @class = "btn btn-outline-secondary" })
-        }
+            <span>Página @Model.Page</span>
 
-        <span>Página @Model.Page</span>
-
-        @if (Model.HasNextPage)
-        {
-            @Html.ActionLink("Siguiente", "Index",
-                     new { page = Model.Page + 1 },
-                     new { @class = "btn btn-outline-secondary" })
-        }
-    </div>
-</div>
+            @if (Model.HasNextPage)
+            {
+                @Html.ActionLink("Siguiente", "Index",
+                              new { page = Model.Page + 1 },
+                              new { @class = "btn btn-outline-secondary" })
+            }
+        </div>
+    }
+</section>
+<script>(function () {
+    const input = document.getElementById('p12-filter');
+    if (!input) return;
+    const cards = Array.from(document.querySelectorAll('.p12-card'));
+    const fold = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const names = cards.map(card => fold(card.querySelector('b').textContent + ' ' + card.querySelector('strong').textContent));
+    function filter() {
+        const term = fold(input.value.trim());
+        let count = 0;
+        cards.forEach((card, i) => {
+            card.hidden = !names[i].includes(term);
+            if (!card.hidden) count++;
+        });
+        document.getElementById('p12-count').textContent = count + ' de ' + cards.length + ' en esta página';
+        document.getElementById('p12-empty').hidden = count !== 0;
+    }
+    input.addEventListener('input', filter);
+    document.getElementById('p12-clear').onclick = function () {
+        input.value = '';
+        filter();
+        input.focus();
+    };
+    window.addEventListener('pageshow', filter);
+    filter();
+})();</script>

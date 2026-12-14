@@ -18,6 +18,7 @@
         public string IssueKey { get; set; }
 
         public string Title { get; set; }
+        public string AssigneeUserId { get; set; }
         public string PriorityName { get; set; }
 
         // Null si la tarea todavía no tiene posición en este tablero.

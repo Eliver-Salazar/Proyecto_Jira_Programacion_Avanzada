@@ -67,6 +67,7 @@
     <Compile Include="Interfaces\IProjectMemberService.cs" />
     <Compile Include="Services\BoardCardService.cs" />
     <Compile Include="Services\BoardViewService.cs" />
+    <Compile Include="Services\DashboardService.cs" />
     <Compile Include="Services\IssueService.cs" />
     <Compile Include="Services\IssueWorkflowService.cs" />
     <Compile Include="Interfaces\IBoardService.cs" />

@@ -1,8 +1,37 @@
 ﻿@{
-    var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
-    var showNotifications = controller == "Collaboration" &&
-        Convert.ToString(ViewContext.RouteData.Values["action"]) == "Notifications";
+    var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]) ?? String.Empty;
     var signedIn = Request.IsAuthenticated;
+    var section = controller.ToLowerInvariant();
+    var inbox = String.Equals(section, "collaboration") && String.Equals(Convert.ToString(ViewContext.RouteData.Values["action"]), "Notifications", StringComparison.OrdinalIgnoreCase);
+    var boards = section == "boards" || section == "boardview" || section == "boardcolumns";
+    var tasks = section == "issues" || section == "issuecomments" || (section == "collaboration" && !inbox);
+    var projectId = 0;
+    var projectKey = "";
+    if (signedIn && !inbox && (tasks || boards || section == "projectmembers" || section == "projects"))
+    {
+        object data = ViewData.Model;
+        if (data != null)
+        {
+            var fields = System.ComponentModel.TypeDescriptor.GetProperties(data);
+            var idField = fields.Find("ProjectId", true);
+            var keyField = fields.Find("ProjectKey", true);
+            if (idField != null)
+            {
+                Int32.TryParse(Convert.ToString(idField.GetValue(data)), out projectId);
+            }
+            if (keyField != null)
+            {
+                projectKey = Convert.ToString(keyField.GetValue(data));
+            }
+        }
+        if (section == "collaboration")
+        {
+            Int32.TryParse(Convert.ToString(ViewData["ProjectId"]), out projectId);
+        }
+    }
+    var place = inbox ? "Notificaciones" : boards ? "Tableros" : tasks ? "Tareas" :
+        section == "projectmembers" ? "Miembros" : section == "projects" ? (projectId > 0 ? "Resumen" : "Mis proyectos") :
+        section == "manage" ? "Mi cuenta" : section == "home" ? "Inicio" : "Espacio de trabajo";
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -230,36 +259,74 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="@Url.Content("~/Content/Shell.css")?v=11" />
 </head>
-<body class="jc-app">
-    <a class="visually-hidden-focusable" href="#contenido">Ir al contenido</a>
-    <header class="jc-header">
-        <a class="jc-brand" href="@Url.Action("Index", "Home")">
-            <span class="jc-mark" aria-hidden="true">J</span> JiraClone
-        </a>
-        @Html.Partial("_LoginPartial")
-    </header>
-    <div class="@(signedIn ? "jc-shell" : "")">
-        @if (signedIn)
-        {
-            <aside class="jc-sidebar">
-                <nav aria-label="Navegación principal">
-                    <p class="jc-nav-label">Espacio de trabajo</p>
-                    <a class="jc-nav-item @(controller == "Home" ? "is-active" : "")" href="@Url.Action("Index", "Home")">Inicio</a>
-                    <a class="jc-nav-item @(controller == "Projects" || controller == "Issues" || (controller == "Collaboration" && !showNotifications) ? "is-active" : "")" href="@Url.Action("Index", "Projects")">Mis proyectos</a>
-                    <a class="jc-nav-item @(showNotifications ? "is-active" : "")" href="@Url.Action("Notifications", "Collaboration")">Mis notificaciones</a>
+<body class="jc-app @(signedIn ? "jx" : "")">
+    <a class="visually-hidden-focusable jx-skip" href="#contenido">Ir al contenido</a>
+    @if (signedIn)
+    {
+        <header class="jx-top">
+            <button class="jx-icon" id="jx-toggle" aria-label="Mostrar u ocultar navegación" aria-expanded="true" aria-controls="jx-side" type="button"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M9 5v14" /></svg></button>
+            <div class="jx-crumb">
+                @if (projectId > 0)
+                {
+                    <a href="@Url.Action("Details", "Projects", new { id = projectId })">@(String.IsNullOrEmpty(projectKey) ? "Proyecto" : projectKey)</a>
+                    <span aria-hidden="true">/</span>
+                }
+                <strong>@place</strong>
+            </div>
+            <a class="jx-create" aria-label="Crear proyecto" title="Crear proyecto" href="@Url.Action("Create","Projects")"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14 M5 12h14" /></svg><span>Crear proyecto</span></a>
+            <a class="jx-icon" id="jx-notices" href="@Url.Action("Notifications","Collaboration")" data-count="@Url.Action("UnreadCount","Collaboration")" aria-label="Mis notificaciones" title="Mis notificaciones"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3z M10 20q2 2 4 0" /></svg><b hidden></b></a>
+            @Html.Partial("_LoginPartial")
+        </header>
+        <div id="jx-shade" hidden></div>
+        <aside id="jx-side" aria-label="Espacio de trabajo">
+            <div class="jx-logo">
+                <a href="@Url.Action("Index","Home")" aria-label="JiraClone, inicio">
+                    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                        <rect width="32" height="32" rx="9" fill="#496dff" />
+                        <path d="M7 9h17v5H12z" fill="#fff" />
+                        <path d="M15 16h9v2a7 7 0 0 1-14 0h5a2 2 0 0 0 4 0v-2" fill="#c5f3ff" />
+                    </svg><span>JiraClone</span>
+                </a>
+                <button id="jx-close" class="jx-icon" type="button" aria-label="Cerrar menú"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18" /></svg></button>
+            </div>
+            <nav aria-label="Navegación principal">
+                <p>Espacio de trabajo</p>
+                <a title="Inicio" aria-label="Inicio" aria-current="@(section == "home" ? "page" : "false")" href="@Url.Action("Index", "Home")"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10L12 3l9 7v10h-6v-7H9v7H3z" /></svg><span>Inicio</span></a>
+                <a title="Mis proyectos" aria-label="Mis proyectos" aria-current="@(section == "projects" && projectId == 0 ? "page" : "false")" href="@Url.Action("Index", "Projects")"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3z M3 11h18" /></svg><span>Mis proyectos</span></a>
+                <a title="Notificaciones" aria-label="Notificaciones" aria-current="@(inbox ? "page" : "false")" href="@Url.Action("Notifications", "Collaboration")"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3z M10 20q2 2 4 0" /></svg><span>Notificaciones</span></a>
+            </nav>
+            @if (projectId > 0)
+            {
+                <nav aria-label="Proyecto actual">
+                    <p>@(String.IsNullOrEmpty(projectKey) ? "Proyecto actual" : projectKey)</p>
+                    <a title="Resumen" aria-label="Resumen" aria-current="@(section == "projects" ? "page" : "false")" href="@Url.Action("Details", "Projects", new { id = projectId })"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" /></svg><span>Resumen</span></a>
+                    <a title="Tareas" aria-label="Tareas" aria-current="@(tasks ? "page" : "false")" href="@Url.Action("Index", "Issues", new { projectId = projectId })"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l2 2 3-4 M11 6h10 M3 13l2 2 3-4 M11 13h10 M11 20h10" /></svg><span>Tareas</span></a>
+                    <a title="Tableros" aria-label="Tableros" aria-current="@(boards ? "page" : "false")" href="@Url.Action("Index", "Boards", new { projectId = projectId })"><svg class="jx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M9 4v16 M15 4v16" /></svg><span>Tableros</span></a>
                 </nav>
-            </aside>
-        }
-        <main id="contenido" class="@(signedIn ? "jc-main" : "jc-public")">
-            @RenderBody()
-        </main>
-    </div>
+            }
+            <nav id="jx-links" hidden data-source="@Url.Action("Shortcuts","Projects")" aria-label="Accesos a proyectos"><p>Accesos a proyectos</p></nav>
+        </aside>
+    }
+    else
+    {
+        <header class="jc-header">
+            <a class="jc-brand" href="@Url.Action("Index", "Home")">
+                <span class="jc-mark" aria-hidden="true">J</span> JiraClone
+            </a>
+            @Html.Partial("_LoginPartial")
+        </header>
+    }
+    <main id="contenido" tabindex="-1" class="@(signedIn ? "jc-main" : "jc-public")">
+        @RenderBody()
+    </main>
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
     @RenderSection("scripts", required: false)
     @if (signedIn)
     {
+        <script src="@Url.Content("~/Scripts/shell.js")?v=11"></script>
         <script>
             // Vuelve a comprobar la sesión al regresar desde el historial.
             window.addEventListener("pageshow", function (event) {

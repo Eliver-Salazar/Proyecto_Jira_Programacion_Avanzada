@@ -245,6 +245,8 @@
     <Compile Include="ViewModels\Projects\ProjectMembersViewModel.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Content\Shell.css" />
+    <Content Include="Scripts\shell.js" />
     <Content Include="Views\IssueComments\Index.cshtml" />
     <Content Include="Views\Collaboration\Index.cshtml" />
     <Content Include="Views\Collaboration\Notifications.cshtml" />
@@ -335,6 +337,7 @@
     <Content Include="Views\ProjectMembers\Index.cshtml" />
     <Content Include="Views\Shared\HttpStatus.cshtml" />
     <Content Include="Views\Issues\Edit.cshtml" />
+    <Content Include="Views\Home\Dashboard.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

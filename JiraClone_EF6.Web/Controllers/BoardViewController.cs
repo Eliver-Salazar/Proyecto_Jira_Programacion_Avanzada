@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -177,6 +176,7 @@ namespace JiraClone_EF6.Web.Controllers
                         IssueId = item.IssueId,
                         IssueKey = item.IssueKey,
                         Title = item.Title,
+                        AssigneeName = item.AssigneeName,
                         PriorityName = item.PriorityName
                     })
                     .ToList()
@@ -184,4 +184,3 @@ namespace JiraClone_EF6.Web.Controllers
         }
     }
 }
-

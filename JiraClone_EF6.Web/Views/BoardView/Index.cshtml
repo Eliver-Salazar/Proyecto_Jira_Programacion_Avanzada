@@ -1,5 +1,4 @@
-﻿
-@model JiraClone_EF6.Web.ViewModels.Boards.BoardViewViewModel
+﻿@model JiraClone_EF6.Web.ViewModels.Boards.BoardViewViewModel
 @{
     ViewBag.Title = "Tablero";
 }
@@ -27,31 +26,154 @@
         outline: 2px dashed #0d6efd;
         outline-offset: -3px;
     }
+
+    .k14 {
+        color: #19294a;
+        min-width: 0
+    }
+
+    .k14-top {
+        padding: clamp(16px,2vw,28px);
+        background: linear-gradient(115deg,#16294e,#2945a2);
+        color: white;
+        border-radius: 16px;
+        gap: 16px;
+        flex-wrap: wrap
+    }
+
+        .k14-top h1 {
+            font-size: clamp(1.45rem,3vw,2rem);
+            margin: 0;
+            font-weight: 700;
+            overflow-wrap: anywhere
+        }
+
+        .k14-top .btn {
+            font-size: .9rem
+        }
+
+    .k14 #board-container {
+        scrollbar-color: #94a6c4 transparent
+    }
+
+    .k14 .k-lane {
+        flex: 1 0 min(18rem,94%);
+        max-width: 25rem;
+        min-width: 0;
+        border: 1px solid #d7e0ee;
+        border-radius: 16px;
+        background: #e8eef7
+    }
+
+    .k14 .card-header {
+        padding: 16px 14px 6px;
+        background: transparent;
+        border: none;
+        gap: 8px;
+        flex-wrap: wrap;
+        overflow-wrap: anywhere
+    }
+
+    .k14 .board-drop-zone {
+        padding: 12px;
+        border-radius: 12px
+    }
+
+    .k14 .board-card {
+        border: 1px solid #dbe3ef;
+        border-radius: 12px;
+        box-shadow: 0 2px 4px #172b4d0a;
+        overflow-wrap: anywhere
+    }
+
+        .k14 .board-card:hover, .k14 .board-card:focus-within {
+            border-color: #6588df;
+            box-shadow: 0 4px 10px #172b4d12
+        }
+
+        .k14 .board-card a {
+            font-size: .82rem;
+            font-weight: 700;
+            color: #214ab6
+        }
+
+        .k14 .board-card .card-body {
+            padding: 15px
+        }
+
+    .k14 .k-title {
+        font-size: 1rem;
+        line-height: 1.4;
+        margin: 8px 0 14px;
+        font-weight: 600
+    }
+
+    .k14 .k-owner {
+        display: block;
+        border-top: 1px solid #edf0f5;
+        padding-top: 10px;
+        margin-top: 12px;
+        color: #465878
+    }
+
+    .k14 .k-priority, .k14 .k-count {
+        display: inline-block;
+        font-size: .78rem;
+        font-weight: 650;
+        padding: 4px 9px;
+        border-radius: 7px;
+        color: #284886;
+        background: #e2ebff
+    }
+
+    .k14 [data-level="alta"], .k14 .k-full {
+        background: #ffebc7;
+        color: #814200
+    }
+
+    .k14 [data-level="crítica"], .k14 [data-level="critica"], .k14 .k-over {
+        background: #ffe1e3;
+        color: #9b182e
+    }
+
+    .k14 [data-level="baja"] {
+        color: #146347;
+        background: #dcf5e9
+    }
+
+    .k14 .k-empty {
+        padding: 24px 8px;
+        border: 1px dashed #9baecb;
+        border-radius: 10px;
+        text-align: center;
+        color: #52637d;
+        font-size: .9rem
+    }
 </style>
 
-<div class="container-fluid py-4">
+<div class="k14">
 
     @Html.AntiForgeryToken()
 
     <p>
         @Html.ActionLink("Volver al detalle del tablero", "Details", "Boards",
-                      new { projectId = Model.ProjectId, id = Model.BoardId }, null)
+                           new { projectId = Model.ProjectId, id = Model.BoardId }, null)
     </p>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="k14-top d-flex justify-content-between align-items-center mb-3">
         <h1>
             @Model.Name
             <span class="badge bg-primary fs-6">@Model.BoardTypeLabel</span>
         </h1>
 
-        <div>
-            @Html.ActionLink("Ver tareas del proyecto", "Index", "Issues",
-                          new { projectId = Model.ProjectId },
-                          new { @class = "btn btn-outline-secondary" })
+        <div class="d-flex flex-wrap gap-2">
+            @Html.ActionLink("Ver tareas", "Index", "Issues",
+                               new { projectId = Model.ProjectId },
+                               new { @class = "btn btn-outline-light" })
 
             @Html.ActionLink("Configurar columnas", "Index", "BoardColumns",
-                          new { projectId = Model.ProjectId, boardId = Model.BoardId },
-                          new { @class = "btn btn-outline-primary" })
+                               new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                               new { @class = "btn btn-light" })
         </div>
     </div>
 
@@ -63,7 +185,7 @@
     @if (Model.CanMove)
     {
         <div class="alert alert-info">
-            Arrastre una tarjeta hacia otra columna para cambiar su estado.
+            Arrastrá una tarjeta a otra columna para cambiar su estado. Abrí la clave para ver el detalle.
         </div>
     }
     else
@@ -76,37 +198,36 @@
     @if (Model.HasMoreCards)
     {
         <div class="alert alert-warning">
-            Hay más tarjetas de las que se muestran en esta pantalla.
+            Vista parcial. Los conteos incluyen solo las tarjetas visibles. El límite WIP se valida al mover cada tarea.
         </div>
     }
 
     @if (Model.Columns.Count == 0)
     {
         <div class="alert alert-info">
-            Este tablero todavía no tiene columnas. Configúrelas para ver
-            las tarjetas.
+            Este tablero todavía no tiene columnas. La administración del proyecto puede configurarlas.
         </div>
     }
     else
     {
         <div class="d-flex gap-3 overflow-auto pb-3 align-items-start"
-             id="board-container"
+             id="board-container" tabindex="0" role="region" aria-label="Columnas del tablero"
              data-project-id="@Model.ProjectId"
              data-board-id="@Model.BoardId"
              data-move-url="@Url.Action("MoveCard", "BoardView")">
 
             @foreach (var column in Model.Columns)
             {
-                <div class="card"
-                     style="min-width: 18rem; max-width: 18rem;">
+                <div class="card k-lane">
 
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <strong>@column.Name</strong>
 
                         @if (column.WipLimit.HasValue)
                         {
-                            <span class="badge @(column.IsOverWipLimit ? "bg-danger" : "bg-secondary")">
-                                @column.CardCount / @column.WipLimit.Value
+                            <span class="k-count @(column.IsOverWipLimit ? "k-over" : column.CardCount == column.WipLimit.Value ? "k-full" : "")">
+                                WIP @column.CardCount / @column.WipLimit.Value
+                                @(column.IsOverWipLimit ? "· Excedido" : column.CardCount == column.WipLimit.Value ? "· Al límite" : "")
                             </span>
                         }
                         else
@@ -122,7 +243,7 @@
 
                         @if (column.Cards.Count == 0)
                         {
-                            <p class="text-muted mb-0">
+                            <p class="k-empty mb-0">
                                 Sin tarjetas.
                             </p>
                         }
@@ -135,18 +256,17 @@
                                      data-issue-id="@card.IssueId"
                                      data-source-column-id="@column.BoardColumnId">
 
-                                    <div class="card-body p-2">
+                                    <div class="card-body">
                                         <div class="small">
                                             @Html.ActionLink(card.IssueKey, "Details", "Issues",
-                                                          new { id = card.IssueId, projectId = Model.ProjectId },
-                                                          new { draggable = "false" })
+                                                               new { id = card.IssueId, projectId = Model.ProjectId },
+                                                               new { draggable = "false" })
                                         </div>
 
-                                        <div>@card.Title</div>
+                                        <div class="k-title">@card.Title</div>
 
-                                        <span class="badge bg-secondary">
-                                            @card.PriorityName
-                                        </span>
+                                        <span class="k-priority" data-level="@((card.PriorityName ?? "").Trim().ToLowerInvariant())">@card.PriorityName</span>
+                                        <small class="k-owner"><strong>Responsable</strong><br />@(String.IsNullOrWhiteSpace(card.AssigneeName) ? "Sin asignar" : card.AssigneeName)</small>
                                     </div>
                                 </div>
                             }
@@ -160,7 +280,8 @@
 
 @if (Model.CanMove)
 {
-    <script>(function () {
+    <script>
+    (function () {
             "use strict";
 
             var board = document.getElementById("board-container");

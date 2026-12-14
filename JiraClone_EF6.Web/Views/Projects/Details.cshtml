@@ -4,7 +4,7 @@
 }
 <style>
     .jp-overview {
-        max-width: 1180px;
+        max-width: 1240px;
         margin: auto;
         color: #172b4d
     }
@@ -56,6 +56,31 @@
             color: #52637d;
             margin-top: 6px
         }
+
+    .jp-banner {
+        background: linear-gradient(115deg,#16294e,#2945a2);
+        padding: clamp(20px,4vw,38px);
+        border-radius: 16px;
+        color: white
+    }
+
+        .jp-banner h1 {
+            margin: 12px 0 0
+        }
+
+    .jp-overview .jp-link strong {
+        display: block;
+        margin-top: 16px
+    }
+
+    .jp-overview .jp-link svg {
+        width: 44px;
+        height: 44px;
+        padding: 10px;
+        background: #eaf0ff;
+        color: #244ed1;
+        border-radius: 12px
+    }
 </style>
 <section class="jp-overview" aria-labelledby="jp-title">
     <nav aria-label="Ruta del proyecto">
@@ -66,22 +91,25 @@
     {
         <div class="alert alert-success mt-3" role="status">@TempData["Success"]</div>
     }
-    <div class="d-flex gap-2 align-items-center flex-wrap mt-4 mb-2">
-        <span class="badge bg-primary">@Model.ProjectKey</span>
-        <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary")">@(Model.IsActive ? "Activo" : "Inactivo")</span>
-        <span class="text-muted">ID @Model.ProjectId</span>
-    </div>
-    <h1 id="jp-title">@Model.Name</h1>
+    <header class="jp-banner mt-3">
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <span class="badge bg-light text-dark">@Model.ProjectKey</span>
+            <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary")">@(Model.IsActive ? "Activo" : "Inactivo")</span>
+
+        </div>
+        <h1 id="jp-title">@Model.Name</h1>
+    </header>
+    <h2 class="h5 fw-bold mt-4 mb-0">Accesos del proyecto</h2>
     <div class="row row-cols-1 @(Model.CanManageMembers ? "row-cols-lg-3" : "row-cols-lg-2") g-3 mt-2">
         <div class="col">
             <a class="jp-link" href="@Url.Action("Index", "Issues", new { projectId = Model.ProjectId })">
-                <span aria-hidden="true">→</span><strong>Ver tareas</strong>
+                <span aria-hidden="true">→</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6l2 2 4-5M12 6h9M3 16l2 2 4-5M12 16h9" /></svg><strong>Ver tareas</strong>
                 <small>Consultá estados, prioridades y responsables.</small>
             </a>
         </div>
         <div class="col">
             <a class="jp-link" href="@Url.Action("Index", "Boards", new { projectId = Model.ProjectId })">
-                <span aria-hidden="true">→</span><strong>Ver tableros</strong>
+                <span aria-hidden="true">→</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 4h18v16H3zM9 4v16M15 4v16" /></svg><strong>Ver tableros</strong>
                 <small>Seguí el avance de las tareas por columna.</small>
             </a>
         </div>
@@ -89,7 +117,7 @@
         {
             <div class="col">
                 <a class="jp-link" href="@Url.Action("Index", "ProjectMembers", new { projectId = Model.ProjectId })">
-                    <span aria-hidden="true">→</span><strong>Administrar miembros</strong>
+                    <span aria-hidden="true">→</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20v-2a6 6 0 0 1 12 0v2M9 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6M19 8v6M16 11h6" /></svg><strong>Administrar miembros</strong>
                     <small>Agregá integrantes y gestioná sus permisos.</small>
                 </a>
             </div>

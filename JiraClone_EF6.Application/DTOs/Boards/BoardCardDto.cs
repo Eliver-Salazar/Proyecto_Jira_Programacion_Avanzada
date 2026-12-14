@@ -14,6 +14,7 @@
         public string IssueKey { get; set; }
 
         public string Title { get; set; }
+        public string AssigneeName { get; set; }
         public string PriorityName { get; set; }
     }
 }
