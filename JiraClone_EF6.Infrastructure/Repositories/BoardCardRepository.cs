@@ -60,6 +60,7 @@ namespace JiraClone_EF6.Infrastructure.Repositories
                 {
                     issue.IssueId,
                     issue.IssueNumber,
+                    issue.AssigneeUserId,
                     issue.Title,
                     issue.WorkflowStatusId,
                     ProjectKey = issue.Projects.ProjectKey,
@@ -128,6 +129,7 @@ namespace JiraClone_EF6.Infrastructure.Repositories
                     // La clave se arma en memoria; no existe como columna.
                     IssueKey = row.ProjectKey + "-" + row.IssueNumber,
                     Title = row.Title,
+                    AssigneeUserId = row.AssigneeUserId,
                     PriorityName = row.PriorityName,
                     Position = position
                 });

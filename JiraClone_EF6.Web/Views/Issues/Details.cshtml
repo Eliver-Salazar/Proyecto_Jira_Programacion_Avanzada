@@ -252,6 +252,56 @@
             padding: 14px 4px
         }
     }
+
+    .jh .jh-side {
+        min-width: 0;
+        container-type: inline-size
+    }
+
+        .jh .jh-side form {
+            padding: 14px;
+            background: #f2f6ff;
+            border-radius: 12px;
+            margin-bottom: 18px
+        }
+
+            .jh .jh-side form label {
+                font-weight: 600;
+                color: #243b69
+            }
+
+            .jh .jh-side form .form-select {
+                max-width: none
+            }
+
+        .jh .jh-side dd, .jh .jh-text, .jh h1 {
+            overflow-wrap: anywhere
+        }
+
+        .jh .jh-side dd {
+            margin-bottom: 14px
+        }
+
+        .jh .jh-side dt {
+            font-size: .82rem;
+            color: #52637d
+        }
+
+        .jh .jh-side button[type="submit"] {
+            white-space: nowrap;
+            min-width: max-content
+        }
+
+    @@container (max-width: 345px) {
+        .jh .jh-side form .d-flex {
+            flex-direction: column
+        }
+
+            .jh .jh-side form .d-flex > * {
+                width: 100%;
+                flex: auto !important
+            }
+    }
 </style>
 <div class="jh">
     @if (TempData["Success"] != null)
@@ -300,13 +350,13 @@
                         <label for="newStatusId" class="jh-sub mb-1">Cambiar estado</label>
                         <div class="d-flex gap-2 align-items-center">
                             @Html.DropDownList("newStatusId", Model.Transitions,
-                                    "Elegí un estado",
-                                    new
-                                    {
-                                        @class = "form-select flex-grow-1",
-                                        required = "required",
-                                        style = "min-width:0; flex:1;"
-                                    })
+                                         "Elegí un estado",
+                                         new
+                                         {
+                                             @class = "form-select flex-grow-1",
+                                             required = "required",
+                                             style = "min-width:0; flex:1;"
+                                         })
 
                             <button type="submit"
                                     class="btn btn-primary flex-shrink-0 text-nowrap px-3">
@@ -326,7 +376,7 @@
                 <dt>Prioridad</dt>
                 <dd><span class="jh-tag @Tone(Model.PriorityName)">@Model.PriorityName</span></dd>
                 <dt>Responsable</dt>
-                <dd>@Model.AssigneeName</dd>
+                <dd>@(String.IsNullOrWhiteSpace(Model.AssigneeName) ? "Sin asignar" : Model.AssigneeName)</dd>
                 <dt>Creada por</dt>
                 <dd>@Model.ReporterName</dd>
                 <dt>Vencimiento</dt>
@@ -400,24 +450,25 @@
     </div>
 </div>
 @section scripts {
-    <script>(function () {
-    if (!window.Intl || !Intl.RelativeTimeFormat) return;
-    var fmt = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
-    var clocks = document.querySelectorAll('.jh-log time');
-    function refresh() {
-        clocks.forEach(function (time) {
-            var date = new Date(time.dateTime);
-            if (isNaN(date.getTime())) return;
-            var seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-            var exact = date.toLocaleString('es-CR', {dateStyle:'medium',timeStyle:'short'});
-            time.title = exact;
-            time.setAttribute('aria-label',exact);
-            time.textContent = seconds < 60 ? 'Hace un momento' :
-                seconds < 3600 ? fmt.format(-Math.floor(seconds/60),'minute') :
-                seconds < 86400 ? fmt.format(-Math.floor(seconds/3600),'hour') : exact;
-        });
-    }
-    refresh();
-    if (clocks.length) setInterval(refresh,60000);
-})();</script>
+    <script>
+    (function () {
+            if (!window.Intl || !Intl.RelativeTimeFormat) return;
+            var fmt = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+            var clocks = document.querySelectorAll('.jh-log time');
+            function refresh() {
+                clocks.forEach(function (time) {
+                    var date = new Date(time.dateTime);
+                    if (isNaN(date.getTime())) return;
+                    var seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+                    var exact = date.toLocaleString('es-CR', { dateStyle: 'medium', timeStyle: 'short' });
+                    time.title = exact;
+                    time.setAttribute('aria-label', exact);
+                    time.textContent = seconds < 60 ? 'Hace un momento' :
+                        seconds < 3600 ? fmt.format(-Math.floor(seconds / 60), 'minute') :
+                            seconds < 86400 ? fmt.format(-Math.floor(seconds / 3600), 'hour') : exact;
+                });
+            }
+            refresh();
+            if (clocks.length) setInterval(refresh, 60000);
+        })();</script>
 }

@@ -4,8 +4,35 @@
     ViewBag.Title = "Crear proyecto";
 }
 
-<div class="container py-4">
-    <h1>Crear proyecto</h1>
+<style>
+    .p12-new {
+        max-width: 720px;
+        margin: auto
+    }
+
+        .p12-new form {
+            padding: clamp(16px,4vw,32px);
+            background: white;
+            border: 1px solid #dae1ec;
+            border-radius: 16px
+        }
+
+        .p12-new .form-control {
+            max-width: none;
+            width: 100%
+        }
+
+        .p12-new label {
+            font-weight: 600
+        }
+
+        .p12-new .validation-summary-valid {
+            display: none
+        }
+</style>
+<div class="p12-new">
+    @Html.ActionLink("← Mis proyectos", "Index")
+    <h1 class="h3 fw-bold my-3">Crear proyecto</h1>
 
     @using (Html.BeginForm("Create", "Projects", FormMethod.Post))
     {
@@ -15,45 +42,47 @@
 
         <div class="mb-3">
             @Html.LabelFor(model => model.ProjectKey,
-                     new { @class = "form-label" })
+                          new { @class = "form-label" })
 
             @Html.TextBoxFor(model => model.ProjectKey,
-                     new { @class = "form-control", maxlength = "20" })
+                          new { @class = "form-control", maxlength = "20" })
 
             <div class="form-text">
-                Ejemplo: APP. Se utilizará en identificadores como APP-1.
+                Usá entre 2 y 20 letras o números. Empezá con una letra. Ejemplo: APP. Se utilizará en identificadores como APP-1.
             </div>
 
             @Html.ValidationMessageFor(model => model.ProjectKey, "",
-                     new { @class = "text-danger" })
+                          new { @class = "text-danger" })
         </div>
 
         <div class="mb-3">
             @Html.LabelFor(model => model.Name,
-                     new { @class = "form-label" })
+                          new { @class = "form-label" })
 
             @Html.TextBoxFor(model => model.Name,
-                     new { @class = "form-control", maxlength = "150" })
+                          new { @class = "form-control", maxlength = "150" })
 
             @Html.ValidationMessageFor(model => model.Name, "",
-                     new { @class = "text-danger" })
+                          new { @class = "text-danger" })
         </div>
 
         <div class="mb-3">
-            @Html.LabelFor(model => model.Description,
-                     new { @class = "form-label" })
+            @Html.LabelFor(model => model.Description, "Descripción (opcional)",
+                          new { @class = "form-label" })
 
             @Html.TextAreaFor(model => model.Description,
-                     new { @class = "form-control", rows = "4", maxlength = "1000" })
+                          new { @class = "form-control", rows = "4", maxlength = "1000" })
 
             @Html.ValidationMessageFor(model => model.Description, "",
-                     new { @class = "text-danger" })
+                          new { @class = "text-danger" })
         </div>
 
-        <button type="submit" class="btn btn-primary">Crear proyecto</button>
+        <div class="d-flex flex-wrap gap-2 border-top pt-3">
+            <button type="submit" class="btn btn-primary">Crear proyecto</button>
 
-        @Html.ActionLink("Cancelar", "Index", null,
-                 new { @class = "btn btn-outline-secondary" })
+            @Html.ActionLink("Cancelar", "Index", null,
+                          new { @class = "btn btn-outline-secondary" })
+        </div>
     }
 </div>
 

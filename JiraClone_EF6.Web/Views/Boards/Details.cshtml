@@ -15,14 +15,14 @@
 
 <p>
     @Html.ActionLink("Volver a los tableros", "Index",
-             new { projectId = Model.ProjectId })
+                 new { projectId = Model.ProjectId })
 </p>
 
-<div class="container py-4">
-    <div class="card">
-        <div class="card-body">
+<div class="container px-0">
+    <div class="card rounded-3 shadow-sm">
+        <div class="card-body p-4">
             <span class="badge bg-primary">@Model.BoardTypeLabel</span>
-            <h1 class="mt-3">@Model.Name</h1>
+            <h1 class="mt-3 h3 fw-bold text-break">@Model.Name</h1>
 
             <dl class="row mt-4">
                 <dt class="col-sm-3">Identificador</dt>
@@ -34,13 +34,13 @@
 
             @* Entrada a la pantalla del tablero con sus tarjetas. *@
             @Html.ActionLink("Ver tablero", "Index", "BoardView",
-                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
-                     new { @class = "btn btn-primary me-2" })
+                          new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                          new { @class = "btn btn-primary me-2 mb-2" })
 
             @* Entrada a la configuración de columnas de este tablero. *@
             @Html.ActionLink("Ver columnas", "Index", "BoardColumns",
-                     new { projectId = Model.ProjectId, boardId = Model.BoardId },
-                     new { @class = "btn btn-outline-primary" })
+                          new { projectId = Model.ProjectId, boardId = Model.BoardId },
+                          new { @class = "btn btn-outline-primary mb-2" })
         </div>
     </div>
 </div>

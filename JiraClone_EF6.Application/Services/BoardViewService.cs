@@ -24,12 +24,16 @@ namespace JiraClone_EF6.Application.Services
         private readonly IBoardCardRepository _cardRepository;
         private readonly IProjectAccessService _accessService;
 
+        private readonly IIssueCatalogRepository _catalog;
+
         public BoardViewService(
+            IIssueCatalogRepository catalog,
             IBoardService boardService,
             IBoardColumnService columnService,
             IBoardCardRepository cardRepository,
             IProjectAccessService accessService)
         {
+            _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _boardService = boardService
                 ?? throw new ArgumentNullException(nameof(boardService));
             _columnService = columnService
@@ -106,14 +110,30 @@ namespace JiraClone_EF6.Application.Services
                 .ThenBy(item => item.Position)
                 .ThenBy(item => item.IssueNumber);
 
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (cards.Any(c => !string.IsNullOrWhiteSpace(c.AssigneeUserId)))
+            {
+                foreach (var member in await _catalog.GetMembersAsync(projectId))
+                {
+                    names[member.UserId] = member.UserName;
+                }
+            }
+
             foreach (var card in visible)
             {
+                string owner = null;
+                if (!string.IsNullOrWhiteSpace(card.AssigneeUserId) &&
+                    !names.TryGetValue(card.AssigneeUserId, out owner))
+                {
+                    owner = "Responsable no disponible";
+                }
                 view.Cards.Add(new BoardCardDto
                 {
                     IssueId = card.IssueId,
                     BoardColumnId = card.BoardColumnId,
                     IssueKey = card.IssueKey,
                     Title = card.Title,
+                    AssigneeName = owner,
                     PriorityName = card.PriorityName
                 });
             }

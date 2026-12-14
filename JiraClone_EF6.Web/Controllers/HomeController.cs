@@ -3,14 +3,24 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using Microsoft.AspNet.Identity;
+using System.Threading.Tasks;
+using JiraClone_EF6.Application.Services;
 
 namespace JiraClone_EF6.Web.Controllers
 {
     public class HomeController : Controller
     {
-        public ActionResult Index()
+        private readonly IDashboardService _dashboard;
+        public HomeController(IDashboardService dashboard) { _dashboard = dashboard; }
+
+        [OutputCache(NoStore = true, Duration = 0, VaryByParam = "*")]
+        public async Task<ActionResult> Index()
         {
-            return View();
+            if (!Request.IsAuthenticated) return View();
+            var userId = User.Identity.GetUserId();
+            if (string.IsNullOrWhiteSpace(userId)) return new HttpUnauthorizedResult();
+            return View("Dashboard", await _dashboard.GetAsync(userId));
         }
 
         public ActionResult About()

@@ -135,6 +135,7 @@
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>
     <Compile Include="Repositories\BoardTransactionFactory.cs" />
+    <Compile Include="Repositories\DashboardRepository.cs" />
     <Compile Include="Repositories\IssueCommentRepository.cs" />
     <Compile Include="Repositories\CollaborationRepository.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

@@ -1,0 +1,512 @@
+﻿/* JC-011. Estilos del espacio autenticado. */
+body.jx {
+    --rail: 242px;
+    --bar: 66px;
+    --ink: #19294a;
+    --blue: #244ed1;
+    --edge: #dae1ec;
+    background: #f5f7fb;
+    color: var(--ink);
+    padding: 0 0 0 var(--rail);
+    margin: 0;
+    font: 15px/1.5 "Segoe UI",system-ui,sans-serif
+}
+
+.jx * {
+    box-sizing: border-box
+}
+
+.jx .jx-skip:focus {
+    position: fixed;
+    top: 5px;
+    left: 10px;
+    z-index: 1200;
+    padding: 10px;
+    background: white
+}
+
+.jx .jc-main {
+    padding: clamp(16px,2.3vw,38px);
+    min-width: 0
+}
+
+    .jx .jc-main > .container, .jx .jc-main > .jh, .jx .jc-main > .jp-overview {
+        max-width: 1440px;
+        margin-inline: auto
+    }
+
+    .jx .jc-main > .jc-edit {
+        max-width: 1000px
+    }
+
+    .jx .jc-main > .jh {
+        padding-top: 0
+    }
+
+    .jx .jc-main > .container.py-4 {
+        padding-top: 0 !important
+    }
+
+    .jx .jc-main .btn {
+        font-weight: 600;
+        border-radius: 8px;
+        white-space: nowrap;
+        flex-shrink: 0
+    }
+
+    .jx .jc-main .btn-primary, .jx-create {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: white
+    }
+
+        .jx .jc-main .btn-primary:hover, .jx-create:hover {
+            background: #173da9;
+            color: white
+        }
+
+    .jx .jc-main .form-select, .jx .jc-main .form-control {
+        border-radius: 8px;
+        border-color: #c7d2e3
+    }
+
+    .jx .jc-main .input-validation-error {
+        border-color: #b42337
+    }
+
+    .jx .jc-main .form-select:focus, .jx .jc-main .form-control:focus {
+        border-color: #4669e4;
+        box-shadow: 0 0 0 3px #365cff22
+    }
+
+    .jx .jc-main .alert {
+        border-radius: 10px
+    }
+
+    .jx .jc-main h1 {
+        letter-spacing: -.028em
+    }
+
+    .jx .jc-main h2 {
+        letter-spacing: -.015em
+    }
+
+    .jx .jc-main [id] {
+        scroll-margin-top: calc(var(--bar) + 12px)
+    }
+
+    .jx .jc-main :focus-visible, .jx-top :focus-visible {
+        outline: 3px solid #376de6;
+        outline-offset: 3px
+    }
+
+.jx-ico {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    flex: none
+}
+
+.jx-top, .jx-logo, .jx-logo a, .jx-crumb, .jx-create, .jx-icon, #jx-side nav a {
+    display: flex;
+    align-items: center
+}
+
+.jx-top {
+    height: var(--bar);
+    gap: 12px;
+    padding: 0 clamp(16px,2.3vw,38px);
+    background: white;
+    border-bottom: 1px solid var(--edge);
+    position: sticky;
+    top: 0;
+    z-index: 1020
+}
+
+    .jx-top a, #jx-side a {
+        text-decoration: none
+    }
+
+.jx-crumb {
+    margin-right: auto;
+    gap: 12px;
+    font-size: 14px;
+    min-width: 0
+}
+
+    .jx-crumb strong, .jx-crumb a {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis
+    }
+
+    .jx-crumb span {
+        color: #acb8cb
+    }
+
+    .jx-crumb a {
+        color: #526784
+    }
+
+        .jx-crumb a:hover {
+            text-decoration: underline
+        }
+
+.jx-icon {
+    width: 38px;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    color: #485c79;
+    justify-content: center;
+    border-radius: 9px;
+    position: relative;
+    flex: none
+}
+
+.jx-top .jx-icon:hover {
+    background: #edf2fa;
+    color: #183dcc
+}
+
+.jx-create {
+    gap: 5px;
+    border-radius: 9px;
+    font-size: 14px;
+    padding: 9px 14px;
+    font-weight: 600;
+    white-space: nowrap
+}
+
+#jx-notices b {
+    position: absolute;
+    right: -3px;
+    top: -2px;
+    font: 700 11px/16px system-ui;
+    border: 2px solid white;
+    background: #c4314a;
+    color: white;
+    padding: 0 4px;
+    border-radius: 16px;
+    min-width: 20px
+}
+
+#jx-account {
+    position: relative;
+    margin-left: 3px
+}
+
+    #jx-account summary {
+        list-style: none;
+        display: grid;
+        place-items: center;
+        background: #ebe6ff;
+        color: #5534a8;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        font-weight: 700;
+        cursor: pointer
+    }
+
+        #jx-account summary::-webkit-details-marker {
+            display: none
+        }
+
+    #jx-account[open] summary {
+        box-shadow: 0 0 0 3px #d2c8ff
+    }
+
+    #jx-account div {
+        position: absolute;
+        right: 0;
+        top: 48px;
+        background: white;
+        width: min(276px,88vw);
+        padding: 8px;
+        border-radius: 14px;
+        border: 1px solid var(--edge);
+        box-shadow: 0 12px 32px #14244a20;
+        font-size: 14px
+    }
+
+    #jx-account strong, #jx-account a, #jx-account button {
+        display: block;
+        padding: 10px 12px;
+        overflow-wrap: anywhere
+    }
+
+    #jx-account strong {
+        border-bottom: 1px solid var(--edge);
+        margin-bottom: 5px
+    }
+
+    #jx-account a {
+        color: var(--ink)
+    }
+
+    #jx-account button {
+        border: none;
+        background: transparent;
+        width: 100%;
+        text-align: left;
+        color: #aa263a
+    }
+
+        #jx-account a:hover, #jx-account button:hover {
+            background: #f2f5fb;
+            border-radius: 7px
+        }
+
+#jx-side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    background: #111c35;
+    color: #fff;
+    overflow: auto;
+    z-index: 1030;
+    padding: 0 13px 26px;
+    scrollbar-width: thin;
+    scrollbar-color: #344667 transparent
+}
+
+    #jx-side :focus-visible {
+        outline: 2px solid #a9c6ff;
+        outline-offset: 2px
+    }
+
+.jx-logo {
+    height: var(--bar);
+    padding-left: 10px;
+    justify-content: space-between
+}
+
+    .jx-logo a {
+        gap: 11px;
+        color: white;
+        font-size: 20px;
+        font-weight: 750;
+        letter-spacing: -.6px
+    }
+
+#jx-side nav {
+    border-top: 1px solid #ffffff18;
+    padding: 18px 0
+}
+
+    #jx-side nav p {
+        padding: 0 12px;
+        margin: 0 0 10px;
+        font-size: 11px;
+        text-transform: uppercase;
+        font-weight: 650;
+        letter-spacing: 1.1px;
+        color: #9bafcf;
+        overflow-wrap: anywhere
+    }
+
+    #jx-side nav a {
+        gap: 12px;
+        min-height: 42px;
+        color: #d6e1f5;
+        margin: 3px 0;
+        padding: 8px 12px;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 500
+    }
+
+        #jx-side nav a span {
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden
+        }
+
+        #jx-side nav a:hover, #jx-close:hover {
+            background: #20304f;
+            color: white
+        }
+
+        #jx-side nav a[aria-current=page] {
+            background: #253e72;
+            color: white;
+            box-shadow: inset 3px 0 #80a5ff
+        }
+
+#jx-links a b {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 21px;
+    height: 21px;
+    font-size: 12px;
+    border-radius: 6px;
+    background: #cbd9ff;
+    color: #193d90
+}
+
+#jx-links a:nth-of-type(3n+2) b {
+    background: #b3efde;
+    color: #13554b
+}
+
+#jx-links a:nth-of-type(3n) b {
+    background: #e0d4ff;
+    color: #582ba2
+}
+
+#jx-close {
+    display: none;
+    color: white
+}
+
+.jx-inbox {
+    max-width: 960px;
+    margin: auto
+}
+
+.jx-note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    margin: 12px 0;
+    background: white;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    overflow-wrap: anywhere
+}
+
+    .jx-note > div {
+        flex: 1 1 310px;
+        min-width: 0
+    }
+
+    .jx-note h2 {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 10px 0 5px
+    }
+
+    .jx-note p {
+        color: #465875;
+        margin: 0 0 6px
+    }
+
+    .jx-note time {
+        font-size: 13px;
+        color: #52627b
+    }
+
+.jx-label {
+    font-weight: 650;
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 30px;
+    background: #eff2f7;
+    color: #495873;
+    margin-right: 10px
+}
+
+.jx-new {
+    box-shadow: inset 4px 0 #3259db
+}
+
+    .jx-new .jx-label {
+        background: #e5ecff;
+        color: #1948b4
+    }
+
+@media(min-width:901px) {
+    body.jx.jx-mini {
+        --rail: 74px
+    }
+
+    .jx-mini #jx-side nav p, .jx-mini #jx-side a span {
+        display: none
+    }
+
+    .jx-mini #jx-side nav a, .jx-mini .jx-logo {
+        padding-inline: 0;
+        justify-content: center
+    }
+}
+
+@media(max-width:900px) {
+    body.jx {
+        padding-left: 0;
+        --bar: 58px
+    }
+
+    #jx-side {
+        display: none;
+        width: min(300px,88vw)
+    }
+
+    .jx.jx-open {
+        overflow: hidden
+    }
+
+    .jx-open #jx-side, .jx-open #jx-close {
+        display: flex
+    }
+
+    .jx-open #jx-side {
+        flex-direction: column
+    }
+
+    .jx-logo {
+        flex: none
+    }
+
+    #jx-shade {
+        position: fixed;
+        inset: 0;
+        background: #0e193b80;
+        z-index: 1025
+    }
+
+    .jx-top {
+        gap: 6px;
+        padding: 0 12px
+    }
+
+    .jx-crumb {
+        gap: 6px
+    }
+
+    .jx .jc-main .btn {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: break-word
+    }
+
+        .jx .jc-main .btn.text-nowrap {
+            white-space: nowrap
+        }
+}
+
+@media(max-width:600px) {
+    .jx-create span, .jx-crumb a, .jx-crumb span {
+        display: none
+    }
+
+    .jx-create {
+        padding: 9px
+    }
+
+    .jx .jc-main {
+        padding-inline: 12px
+    }
+
+    .jx-note {
+        padding: 16px
+    }
+}

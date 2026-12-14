@@ -30,6 +30,19 @@ namespace JiraClone_EF6.Web.Controllers
         }
 
         [HttpGet]
+        [OutputCache(NoStore = true, Duration = 0, VaryByParam = "*")]
+        public async Task<ActionResult> Shortcuts()
+        {
+            var projects = await _projectService.GetForUserAsync(User.Identity.GetUserId(), 1);
+            return Json(projects.Where(p => p.IsActive).Take(5).Select(p => new
+            {
+                key = p.ProjectKey,
+                name = p.Name,
+                url = Url.Action("Details", "Projects", new { id = p.ProjectId })
+            }).ToList(), JsonRequestBehavior.AllowGet);
+        }
+
+        [HttpGet]
         public async Task<ActionResult> Index(int page = 1)
         {
             if (page < 1 || page > 100000)

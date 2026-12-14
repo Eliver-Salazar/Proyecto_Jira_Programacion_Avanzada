@@ -54,6 +54,7 @@
     <Compile Include="Exceptions\IssueRuleException.cs" />
     <Compile Include="Interfaces\IBoardTransaction.cs" />
     <Compile Include="Interfaces\IBoardTransactionFactory.cs" />
+    <Compile Include="Interfaces\IDashboardRepository.cs" />
     <Compile Include="Interfaces\IIssueCatalogRepository.cs" />
     <Compile Include="Interfaces\IIssueRepository.cs" />
     <Compile Include="Interfaces\IProjectMemberRepository.cs" />

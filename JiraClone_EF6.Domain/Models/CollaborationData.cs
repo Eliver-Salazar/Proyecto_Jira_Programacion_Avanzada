@@ -4,6 +4,10 @@ namespace JiraClone_EF6.Domain.Models
 {
     public sealed class CollaborationItem
     {
+        public int? ProjectId { get; set; }
+        public long? IssueId { get; set; }
+        public string NoticeTitle { get; set; }
+        public string IssueKey { get; set; }
         public long Id { get; set; }
         public string Text { get; set; }
         public string UserId { get; set; }
