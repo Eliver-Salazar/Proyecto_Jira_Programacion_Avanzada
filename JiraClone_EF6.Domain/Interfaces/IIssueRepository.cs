@@ -26,6 +26,13 @@ namespace JiraClone_EF6.Domain.Interfaces
         // Ejecuta dbo.usp_CreateIssue y devuelve el IssueId generado.
         Task<long> CreateAsync(NewIssueData data);
 
+        // Devuelve null si la tarea no existe o el actor no puede editarla.
+        Task<UpdateIssueData> GetForEditAsync(
+            int projectId, long issueId, string actorUserId);
+
+        // false indica conflicto de versión. No reintentar con una versión nueva.
+        Task<bool> UpdateAsync(UpdateIssueData data);
+
         // Ejecuta dbo.usp_ChangeIssueStatus.
         Task ChangeStatusAsync(
             long issueId, int newStatusId, string changedByUserId);

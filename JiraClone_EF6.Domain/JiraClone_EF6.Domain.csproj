@@ -41,7 +41,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Class1.cs" />
     <Compile Include="Exceptions\BoardColumnConflictException.cs" />
     <Compile Include="Exceptions\BoardNotFoundException.cs" />
     <Compile Include="Exceptions\BoardWipLimitException.cs" />
