@@ -60,6 +60,7 @@
     <Compile Include="DTOs\Issues\ProjectMemberDto.cs" />
     <Compile Include="Interfaces\IBoardViewService.cs" />
     <Compile Include="Interfaces\IIssueReadService.cs" />
+    <Compile Include="Interfaces\IProjectMemberService.cs" />
     <Compile Include="Services\BoardViewService.cs" />
     <Compile Include="Services\IssueService.cs" />
     <Compile Include="Services\IssueWorkflowService.cs" />
@@ -73,8 +74,9 @@
     <Compile Include="Services\BoardColumnService.cs" />
     <Compile Include="Services\BoardService.cs" />
     <Compile Include="Services\ProjectAccessService.cs" />
+    <Compile Include="Services\ProjectMemberService.cs" />
     <Compile Include="Services\ProjectService.cs" />
-	<Compile Include="Services\IssueCommentService.cs" />
+    <Compile Include="Services\IssueCommentService.cs" />
     <Compile Include="Services\CollaborationService.cs" />
   </ItemGroup>
   <ItemGroup>

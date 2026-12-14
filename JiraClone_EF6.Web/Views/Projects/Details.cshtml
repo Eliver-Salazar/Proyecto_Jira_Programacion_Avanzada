@@ -1,48 +1,98 @@
 ﻿@model JiraClone_EF6.Web.ViewModels.Projects.ProjectDetailsViewModel
-
 @{
-    ViewBag.Title = "Detalle del proyecto";
+    ViewBag.Title = Model.ProjectKey + " · Detalle del proyecto";
 }
+<style>
+    .jp-overview {
+        max-width: 1180px;
+        margin: auto;
+        color: #172b4d
+    }
 
-@* Mensaje de confirmación después de crear el proyecto. *@
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success" role="status">
-        @TempData["Success"]
+        .jp-overview nav {
+            font-size: .875rem;
+            color: #52637d
+        }
+
+        .jp-overview a {
+            text-decoration: none
+        }
+
+        .jp-overview nav a:hover {
+            text-decoration: underline
+        }
+
+        .jp-overview h1 {
+            font-size: clamp(1.55rem,3vw,2rem);
+            font-weight: 700;
+            letter-spacing: -.03em;
+            overflow-wrap: anywhere
+        }
+
+        .jp-overview .jp-link {
+            display: block;
+            height: 100%;
+            background: white;
+            border: 1px solid #dfe5ef;
+            border-radius: 14px;
+            padding: 20px;
+            color: #172b4d;
+            box-shadow: 0 3px 9px #172b4d05
+        }
+
+            .jp-overview .jp-link:hover, .jp-overview .jp-link:focus-visible {
+                border-color: #075fc8;
+                box-shadow: 0 4px 12px #172b4d12
+            }
+
+            .jp-overview .jp-link span {
+                float: right;
+                color: #075fc8;
+                font-size: 1.25rem
+            }
+
+        .jp-overview small {
+            display: block;
+            color: #52637d;
+            margin-top: 6px
+        }
+</style>
+<section class="jp-overview" aria-labelledby="jp-title">
+    <nav aria-label="Ruta del proyecto">
+        @Html.ActionLink("Mis proyectos", "Index", "Projects") /
+        <span aria-current="page">@Model.ProjectKey</span>
+    </nav>
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success mt-3" role="status">@TempData["Success"]</div>
+    }
+    <div class="d-flex gap-2 align-items-center flex-wrap mt-4 mb-2">
+        <span class="badge bg-primary">@Model.ProjectKey</span>
+        <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary")">@(Model.IsActive ? "Activo" : "Inactivo")</span>
+        <span class="text-muted">ID @Model.ProjectId</span>
     </div>
-}
-
-<p>
-    @Html.ActionLink("Volver a mis proyectos", "Index")
-</p>
-
-<div class="container py-4">
-    <div class="card">
-        <div class="card-body">
-            <span class="badge bg-primary">@Model.ProjectKey</span>
-
-            <h1 class="mt-3">@Model.Name</h1>
-
-            @* Ambos enlaces usan el identificador del proyecto actual. *@
-            <div class="d-flex flex-wrap gap-2 mt-2">
-                @Html.ActionLink("Ver tareas", "Index", "Issues",
-                         new { projectId = Model.ProjectId },
-                         new { @class = "btn btn-primary" })
-
-                @Html.ActionLink("Ver tableros", "Index", "Boards",
-                         new { projectId = Model.ProjectId },
-                         new { @class = "btn btn-outline-primary" })
-            </div>
-
-            <dl class="row mt-4">
-                <dt class="col-sm-3">Identificador</dt>
-                <dd class="col-sm-9">@Model.ProjectId</dd>
-
-                <dt class="col-sm-3">Estado</dt>
-                <dd class="col-sm-9">
-                    @(Model.IsActive ? "Activo" : "Inactivo")
-                </dd>
-            </dl>
+    <h1 id="jp-title">@Model.Name</h1>
+    <div class="row row-cols-1 @(Model.CanManageMembers ? "row-cols-lg-3" : "row-cols-lg-2") g-3 mt-2">
+        <div class="col">
+            <a class="jp-link" href="@Url.Action("Index", "Issues", new { projectId = Model.ProjectId })">
+                <span aria-hidden="true">→</span><strong>Ver tareas</strong>
+                <small>Consultá estados, prioridades y responsables.</small>
+            </a>
         </div>
+        <div class="col">
+            <a class="jp-link" href="@Url.Action("Index", "Boards", new { projectId = Model.ProjectId })">
+                <span aria-hidden="true">→</span><strong>Ver tableros</strong>
+                <small>Seguí el avance de las tareas por columna.</small>
+            </a>
+        </div>
+        @if (Model.CanManageMembers)
+        {
+            <div class="col">
+                <a class="jp-link" href="@Url.Action("Index", "ProjectMembers", new { projectId = Model.ProjectId })">
+                    <span aria-hidden="true">→</span><strong>Administrar miembros</strong>
+                    <small>Agregá integrantes y gestioná sus permisos.</small>
+                </a>
+            </div>
+        }
     </div>
-</div>
+</section>

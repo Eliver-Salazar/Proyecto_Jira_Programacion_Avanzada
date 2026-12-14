@@ -14,5 +14,6 @@ namespace JiraClone_EF6.Web.ViewModels.Projects
         public string ProjectKey { get; set; }
         public string Name { get; set; }
         public bool IsActive { get; set; }
+        public bool CanManageMembers { get; set; }
     }
 }

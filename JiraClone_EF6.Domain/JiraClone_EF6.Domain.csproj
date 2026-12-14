@@ -54,11 +54,13 @@
     <Compile Include="Exceptions\IssueRuleException.cs" />
     <Compile Include="Interfaces\IIssueCatalogRepository.cs" />
     <Compile Include="Interfaces\IIssueRepository.cs" />
+    <Compile Include="Interfaces\IProjectMemberRepository.cs" />
     <Compile Include="Models\BoardCardSummary.cs" />
     <Compile Include="Models\IssueDetails.cs" />
     <Compile Include="Models\IssueSummary.cs" />
     <Compile Include="Models\LookupItem.cs" />
     <Compile Include="Models\NewIssueData.cs" />
+    <Compile Include="Models\ProjectMemberDetails.cs" />
     <Compile Include="Models\ProjectMemberItem.cs" />
     <Compile Include="Interfaces\IProjectAccessRepository.cs" />
     <Compile Include="Interfaces\IProjectRepository.cs" />
@@ -70,10 +72,10 @@
     <Compile Include="Models\CreateProjectRequest.cs" />
     <Compile Include="Models\ProjectSummary.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-	<Compile Include="Interfaces\IIssueCommentRepository.cs" />
+    <Compile Include="Interfaces\IIssueCommentRepository.cs" />
     <Compile Include="Interfaces\ICollaborationRepository.cs" />
     <Compile Include="Models\CollaborationData.cs" />
-	<Compile Include="Models\IssueCommentRecord.cs" />
+    <Compile Include="Models\IssueCommentRecord.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

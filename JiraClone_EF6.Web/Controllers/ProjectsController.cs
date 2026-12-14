@@ -19,10 +19,14 @@ namespace JiraClone_EF6.Web.Controllers
     {
         private readonly IProjectService _projectService;
 
-        public ProjectsController(IProjectService projectService)
+        private readonly IProjectAccessService _accessService;
+
+        public ProjectsController(IProjectService projectService, IProjectAccessService accessService)
         {
             _projectService = projectService
                 ?? throw new ArgumentNullException(nameof(projectService));
+            _accessService = accessService
+                ?? throw new ArgumentNullException(nameof(accessService));
         }
 
         [HttpGet]
@@ -63,8 +67,9 @@ namespace JiraClone_EF6.Web.Controllers
                 return HttpNotFound();
             }
 
-            var project = await _projectService.GetByIdAsync(
-                id.Value, User.Identity.GetUserId());
+            Response.Cache.SetNoStore();
+            var actor = User.Identity.GetUserId();
+            var project = await _projectService.GetByIdAsync(id.Value, actor);
 
             // Usa la misma respuesta para inexistencia y falta de acceso.
             if (project == null)
@@ -77,7 +82,8 @@ namespace JiraClone_EF6.Web.Controllers
                 ProjectId = project.ProjectId,
                 ProjectKey = project.ProjectKey,
                 Name = project.Name,
-                IsActive = project.IsActive
+                IsActive = project.IsActive,
+                CanManageMembers = await _accessService.CanManageAsync(project.ProjectId, actor)
             });
         }
 
