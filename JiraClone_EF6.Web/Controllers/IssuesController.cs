@@ -108,7 +108,7 @@ namespace JiraClone_EF6.Web.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult> Details(int? projectId, long? id)
+        public async Task<ActionResult> Details(int? projectId, long? id, int historyPage = 1)
         {
             if (!projectId.HasValue || projectId.Value <= 0
                 || !id.HasValue || id.Value <= 0)
@@ -135,7 +135,20 @@ namespace JiraClone_EF6.Web.Controllers
                 return HttpNotFound();
             }
 
-            return View(ToDetailsViewModel(project, issue));
+            if (historyPage < 1 || historyPage > 100000)
+                return HttpNotFound();
+
+            var history = await _issueReadService.GetHistoryAsync(
+                project.ProjectId, issue.IssueId, userId, historyPage, 10);
+            if (history == null)
+                return HttpNotFound();
+
+            if (historyPage > 1 && history.Items.Count == 0)
+                return RedirectToAction("Details", new { projectId = project.ProjectId, id = issue.IssueId });
+
+            var model = ToDetailsViewModel(project, issue);
+            model.History = history;
+            return View(model);
         }
 
         [HttpGet]

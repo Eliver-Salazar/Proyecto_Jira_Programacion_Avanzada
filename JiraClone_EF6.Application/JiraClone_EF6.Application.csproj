@@ -53,6 +53,7 @@
     <Compile Include="DTOs\Comments\IssueCommentDto.cs" />
     <Compile Include="DTOs\Common\PagedResult.cs" />
     <Compile Include="DTOs\Issues\CreateIssueRequest.cs" />
+    <Compile Include="DTOs\Issues\IssueHistoryDto.cs" />
     <Compile Include="DTOs\Issues\IssueSummaryDto.cs" />
     <Compile Include="DTOs\Issues\UpdateIssueRequest.cs" />
     <Compile Include="Interfaces\IBoardCardService.cs" />

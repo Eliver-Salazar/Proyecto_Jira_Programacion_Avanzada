@@ -362,16 +362,53 @@ namespace JiraClone_EF6.Infrastructure.Repositories
                     throw new IssueRuleException("El responsable debe pertenecer al proyecto.");
 
                 const string sql = @"
+                    DECLARE @Changes TABLE (
+                        OldTitle nvarchar(max), NewTitle nvarchar(max),
+                        OldDescription nvarchar(max), NewDescription nvarchar(max),
+                        OldIssueTypeId nvarchar(max), NewIssueTypeId nvarchar(max),
+                        OldIssuePriorityId nvarchar(max), NewIssuePriorityId nvarchar(max),
+                        OldAssigneeUserId nvarchar(max), NewAssigneeUserId nvarchar(max),
+                        OldDueDate nvarchar(max), NewDueDate nvarchar(max)
+                    );
+
                     UPDATE dbo.Issues
                     SET Title = @Title, Description = @Description,
                         IssueTypeId = @TypeId, IssuePriorityId = @PriorityId,
                         AssigneeUserId = @Assignee, DueDate = @DueDate,
                         UpdatedAt = SYSUTCDATETIME()
+                    OUTPUT
+                        CONVERT(nvarchar(max), deleted.Title), CONVERT(nvarchar(max), inserted.Title),
+                        CONVERT(nvarchar(max), deleted.Description), CONVERT(nvarchar(max), inserted.Description),
+                        CONVERT(nvarchar(max), deleted.IssueTypeId), CONVERT(nvarchar(max), inserted.IssueTypeId),
+                        CONVERT(nvarchar(max), deleted.IssuePriorityId), CONVERT(nvarchar(max), inserted.IssuePriorityId),
+                        CONVERT(nvarchar(max), deleted.AssigneeUserId), CONVERT(nvarchar(max), inserted.AssigneeUserId),
+                        CONVERT(nvarchar(max), deleted.DueDate, 23), CONVERT(nvarchar(max), inserted.DueDate, 23)
+                    INTO @Changes
                     WHERE ProjectId = @ProjectId AND IssueId = @IssueId
                       AND RowVersion = @OriginalVersion;
-                    SELECT @@ROWCOUNT;";
+                    DECLARE @Affected int = @@ROWCOUNT;
+
+                    INSERT INTO dbo.IssueHistory
+                        (IssueId, ChangedByUserId, FieldName, OldValue, NewValue, ChangedAt)
+                    SELECT @IssueId, @Actor, v.FieldName, v.OldValue, v.NewValue, SYSUTCDATETIME()
+                    FROM @Changes AS c
+                    CROSS APPLY (VALUES
+                        (N'Title', c.OldTitle, c.NewTitle),
+                        (N'Description', c.OldDescription, c.NewDescription),
+                        (N'IssueTypeId', c.OldIssueTypeId, c.NewIssueTypeId),
+                        (N'IssuePriorityId', c.OldIssuePriorityId, c.NewIssuePriorityId),
+                        (N'AssigneeUserId', c.OldAssigneeUserId, c.NewAssigneeUserId),
+                        (N'DueDate', c.OldDueDate, c.NewDueDate)
+                    ) AS v(FieldName, OldValue, NewValue)
+                    WHERE (v.OldValue IS NULL AND v.NewValue IS NOT NULL)
+                       OR (v.OldValue IS NOT NULL AND v.NewValue IS NULL)
+                       OR DATALENGTH(v.OldValue) <> DATALENGTH(v.NewValue)
+                       OR v.OldValue COLLATE Latin1_General_100_BIN2 <> v.NewValue COLLATE Latin1_General_100_BIN2;
+
+                    SELECT @Affected;";
 
                 var rows = await _context.Database.SqlQuery<int>(sql,
+                    new SqlParameter("@Actor", SqlDbType.NVarChar, 128) { Value = actor },
                     new SqlParameter("@Title", SqlDbType.NVarChar, 250) { Value = title },
                     new SqlParameter("@Description", SqlDbType.NVarChar, -1)
                     { Value = (object)description ?? DBNull.Value },
@@ -460,6 +497,56 @@ namespace JiraClone_EF6.Infrastructure.Repositories
             }
 
             return null;
+        }
+
+        public Task<List<IssueHistoryRow>> GetHistoryAsync(
+            int projectId, long issueId, string userId, int skip, int take)
+        {
+            const string sql = @"
+;WITH Historial AS (
+    SELECT h.IssueHistoryId, h.ChangedByUserId, h.FieldName, h.OldValue, h.NewValue, h.ChangedAt
+    FROM dbo.IssueHistory h
+    JOIN dbo.Issues i ON i.IssueId = h.IssueId
+    JOIN dbo.Projects p ON p.ProjectId = i.ProjectId
+    WHERE h.IssueId = @issue AND i.ProjectId = @project AND p.IsActive = 1
+      AND (p.OwnerUserId = @actor OR EXISTS (
+          SELECT 1 FROM dbo.ProjectMembers pm
+          WHERE pm.ProjectId = p.ProjectId AND pm.UserId = @actor
+            AND pm.ProjectRole IN ('ADMIN','MEMBER','VIEWER')))
+    ORDER BY h.ChangedAt DESC, h.IssueHistoryId DESC
+    OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY
+)
+SELECT h.IssueHistoryId, h.ChangedAt, h.FieldName,
+       COALESCE(a.UserName, N'Usuario no disponible') AS ActorName,
+       CASE h.FieldName
+         WHEN N'IssueTypeId' THEN CASE WHEN h.OldValue IS NULL THEN NULL ELSE COALESCE(OldIssueTypes.Name, N'No disponible') END
+         WHEN N'IssuePriorityId' THEN CASE WHEN h.OldValue IS NULL THEN NULL ELSE COALESCE(OldIssuePriorities.Name, N'No disponible') END
+         WHEN N'WorkflowStatusId' THEN CASE WHEN h.OldValue IS NULL THEN NULL ELSE COALESCE(OldWorkflowStatuses.Name, N'No disponible') END
+         WHEN N'AssigneeUserId' THEN CASE WHEN h.OldValue IS NULL THEN NULL ELSE COALESCE(OldAspNetUsers.UserName, N'No disponible') END
+         ELSE h.OldValue END AS OldValue,
+       CASE h.FieldName
+         WHEN N'IssueTypeId' THEN CASE WHEN h.NewValue IS NULL THEN NULL ELSE COALESCE(NewIssueTypes.Name, N'No disponible') END
+         WHEN N'IssuePriorityId' THEN CASE WHEN h.NewValue IS NULL THEN NULL ELSE COALESCE(NewIssuePriorities.Name, N'No disponible') END
+         WHEN N'WorkflowStatusId' THEN CASE WHEN h.NewValue IS NULL THEN NULL ELSE COALESCE(NewWorkflowStatuses.Name, N'No disponible') END
+         WHEN N'AssigneeUserId' THEN CASE WHEN h.NewValue IS NULL THEN NULL ELSE COALESCE(NewAspNetUsers.UserName, N'No disponible') END
+         ELSE h.NewValue END AS NewValue
+FROM Historial h
+LEFT JOIN dbo.AspNetUsers a ON a.Id = h.ChangedByUserId
+LEFT JOIN dbo.IssueTypes OldIssueTypes ON h.FieldName = N'IssueTypeId' AND OldIssueTypes.IssueTypeId = TRY_CONVERT(int, LEFT(h.OldValue, 20))
+LEFT JOIN dbo.IssuePriorities OldIssuePriorities ON h.FieldName = N'IssuePriorityId' AND OldIssuePriorities.IssuePriorityId = TRY_CONVERT(int, LEFT(h.OldValue, 20))
+LEFT JOIN dbo.WorkflowStatuses OldWorkflowStatuses ON h.FieldName = N'WorkflowStatusId' AND OldWorkflowStatuses.WorkflowStatusId = TRY_CONVERT(int, LEFT(h.OldValue, 20))
+LEFT JOIN dbo.AspNetUsers OldAspNetUsers ON h.FieldName = N'AssigneeUserId' AND OldAspNetUsers.Id = h.OldValue
+LEFT JOIN dbo.IssueTypes NewIssueTypes ON h.FieldName = N'IssueTypeId' AND NewIssueTypes.IssueTypeId = TRY_CONVERT(int, LEFT(h.NewValue, 20))
+LEFT JOIN dbo.IssuePriorities NewIssuePriorities ON h.FieldName = N'IssuePriorityId' AND NewIssuePriorities.IssuePriorityId = TRY_CONVERT(int, LEFT(h.NewValue, 20))
+LEFT JOIN dbo.WorkflowStatuses NewWorkflowStatuses ON h.FieldName = N'WorkflowStatusId' AND NewWorkflowStatuses.WorkflowStatusId = TRY_CONVERT(int, LEFT(h.NewValue, 20))
+LEFT JOIN dbo.AspNetUsers NewAspNetUsers ON h.FieldName = N'AssigneeUserId' AND NewAspNetUsers.Id = h.NewValue
+ORDER BY h.ChangedAt DESC, h.IssueHistoryId DESC;";
+            return _context.Database.SqlQuery<IssueHistoryRow>(sql,
+                new SqlParameter("@project", SqlDbType.Int) { Value = projectId },
+                new SqlParameter("@issue", SqlDbType.BigInt) { Value = issueId },
+                new SqlParameter("@actor", SqlDbType.NVarChar, 128) { Value = userId },
+                new SqlParameter("@skip", SqlDbType.Int) { Value = skip },
+                new SqlParameter("@take", SqlDbType.Int) { Value = take }).ToListAsync();
         }
     }
 

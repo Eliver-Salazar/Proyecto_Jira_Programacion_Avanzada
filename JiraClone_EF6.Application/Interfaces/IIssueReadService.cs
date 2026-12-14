@@ -1,4 +1,5 @@
 ﻿using System.Threading.Tasks;
+using JiraClone_EF6.Application.DTOs.Common;
 using JiraClone_EF6.Application.DTOs.Issues;
 
 namespace JiraClone_EF6.Application.Interfaces
@@ -17,5 +18,9 @@ namespace JiraClone_EF6.Application.Interfaces
         // Requiere CanViewAsync. Catálogos activos y miembros del proyecto.
         Task<IssueFormOptionsDto> GetFormOptionsAsync(
             int projectId, string userId);
+
+        // null indica tarea inexistente o sin acceso.
+        Task<PagedResult<IssueHistoryDto>> GetHistoryAsync(
+            int projectId, long issueId, string userId, int page, int pageSize);
     }
 }
